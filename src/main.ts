@@ -1,3 +1,5 @@
+import { cascadePrefix, decodeCascade } from "./cascade";
+import { copyControl } from "./share";
 import { motionButton, setPanorama } from "./landscape";
 import { offlineInfo, prepareOffline } from "./offline";
 import {
@@ -27,6 +29,7 @@ import {
   instructions,
   recordSheet,
   runSheet,
+  waveStrip,
   celebrateBest,
   display,
   el,
@@ -46,6 +49,13 @@ type Session = {
   records?: Records;
   run?: Run;
 };
+const shared = location.hash.startsWith(cascadePrefix);
+const incoming = shared ? decodeCascade(location.hash) : undefined;
+// A pasted fragment can navigate within the same document. Re-enter through
+// startup so a pending animation or open dialog cannot own the new view.
+window.addEventListener("hashchange", () => {
+  if (shared || location.hash.startsWith(cascadePrefix)) location.reload();
+});
 const key = "fuse.luminous.v1";
 const fresh = (intro = false) =>
   start(crypto.getRandomValues(new Uint32Array(1))[0], intro);
@@ -69,6 +79,7 @@ let {
 let surpassedBest = game.score > 0 && game.score === best;
 let saved = false;
 function save() {
+  if (shared) return;
   try {
     localStorage.setItem(
       key,
@@ -127,6 +138,8 @@ function modal(mode: "help" | "over" | "restart") {
       "Your current run will end. Your best score will stay.";
   }
   if (lost) {
+    if (run.stats.highlight)
+      el("copy").append(copyControl(run.stats.highlight));
     const button = document.createElement("button");
     button.className = "summary";
     button.textContent = "Personal records  ›";
@@ -148,10 +161,49 @@ function modal(mode: "help" | "over" | "restart") {
   dialog.returnValue = "";
   dialog.showModal();
 }
+function showShared(watched = false) {
+  dialog.className = "sharedCard";
+  dialog.returnValue = "";
+  el("title").textContent = incoming ? "Shared cascade" : "Replay unavailable";
+  const copy = el("copy");
+  copy.replaceChildren();
+  if (incoming) {
+    const summary = document.createElement("div");
+    summary.className = "sharedScore";
+    summary.textContent = "+" + incoming.gain.toLocaleString("en-US");
+    const waves = document.createElement("div");
+    waves.className = "sharedWaves";
+    waves.textContent =
+      incoming.depth + (incoming.depth === 1 ? " wave" : " waves");
+    copy.append(waveStrip(incoming), summary, waves);
+  }
+  const note = document.createElement("p");
+  note.textContent = incoming
+    ? "This replay leaves your game and records untouched."
+    : "This link is incomplete or from a different version of Fuse. Your game is safe.";
+  copy.append(note);
+  el("cancel").hidden = false;
+  el("cancel").textContent = "Open game";
+  el("confirm").hidden = !incoming;
+  el("confirm").textContent = watched ? "Watch again" : "Watch cascade";
+  el("confirm").setAttribute("value", "watch");
+  dialog.showModal();
+  if (incoming) el("confirm").focus();
+}
 dialog.oncancel = (e) => {
+  if (shared) return;
   if (game.over && dialog.className !== "records") e.preventDefault();
 };
 dialog.onclose = () => {
+  if (shared) {
+    if (dialog.returnValue === "watch" && incoming) void demonstrate(incoming);
+    else {
+      // Read the latest local game, including moves made in a different tab.
+      history.replaceState(null, "", location.pathname + location.search);
+      location.reload();
+    }
+    return;
+  }
   if (dialog.returnValue === "runReplay" && run.stats.highlight) {
     void demonstrate(run.stats.highlight);
     return;
@@ -204,6 +256,7 @@ function showRecords() {
   dialog.className = "records";
   el("title").textContent = "Personal records";
   el("copy").replaceChildren(recordSheet(records, best));
+  if (records.highlight) el("copy").append(copyControl(records.highlight));
   el("confirm").hidden = !records.highlight;
   el("confirm").textContent = "Replay chain";
   el("confirm").setAttribute("value", "replay");
@@ -234,7 +287,8 @@ el("guide").onclick = () => {
   dialog.showModal();
 };
 el("confirm").onclick = () => {
-  if (dialog.className === "guide" || dialog.className === "records") wake();
+  if (shared || dialog.className === "guide" || dialog.className === "records")
+    wake();
 };
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function demonstrate(clip?: Highlight) {
@@ -261,11 +315,12 @@ async function demonstrate(clip?: Highlight) {
       marker.textContent = "Replay · +" + clip.gain.toLocaleString("en-US");
     await pause(1200);
   } finally {
-    display(game, aim, best);
+    if (!shared) display(game, aim, best);
     document.body.classList.remove("watching");
     el("demo").hidden = true;
     busy = false;
-    if (game.over) modal("over");
+    if (shared) showShared(true);
+    else if (game.over) modal("over");
   }
 }
 let mouseColumn: number | undefined;
@@ -341,6 +396,7 @@ document.addEventListener("click", (event) => {
     event.target.closest("button")?.blur();
 });
 window.onkeydown = (e) => {
+  if (shared) return;
   const lakeKey =
     e.key.toLowerCase() === "l" && !e.ctrlKey && !e.metaKey && !e.altKey;
   if (!back.hidden) {
@@ -425,8 +481,15 @@ field.onpointerup = (e) => {
 field.onpointercancel = () => {
   touch = undefined;
 };
-display(game, aim, best);
-save();
-if (game.over) modal("over");
+if (shared) {
+  document.body.classList.add("shared");
+  board.inert = true;
+  if (incoming) display(incoming.before, incoming.aim, 0);
+  showShared();
+} else {
+  display(game, aim, best);
+  save();
+  if (game.over) modal("over");
+}
 
 void prepareOffline();

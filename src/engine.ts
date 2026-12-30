@@ -86,7 +86,7 @@ export function landing(game: Game, aim: Aim) {
   );
 }
 
-function matches(blocks: Block[]) {
+export function matches(blocks: Block[]) {
   const remaining = new Map(blocks.map((b) => [b.y * 6 + b.x, b]));
   const groups: Block[][] = [];
   // Only visible cells start a search. Connected overflow cells participate.

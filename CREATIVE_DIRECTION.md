@@ -32,7 +32,7 @@ Protect the player’s time and privacy. Save locally, support offline play and 
 
 The creator welcomes strong creative decisions and likes to judge them through play. Make routine decisions independently. Bring genuine questions of taste to the creator with something concrete to compare. Play the result in a browser using a separate save, inspect desktop and small portrait layouts, and commit coherent milestones locally. Publishing or deployment requires explicit approval.
 
-**Next web milestone, still unbuilt.** Share one cascade through a self-contained URL fragment. The recipient should be able to enjoy the moment and return to their own game untouched. No replay service, account or tracking.
+**Sharing a moment.** A self-contained link carries one cascade. The recipient chooses when to watch and can return to their own game untouched. Keep sharing voluntary and free of accounts, tracking and replay services.
 
 **Later.** Leave monetization and iOS aside until the creator and development lead agree the web version is complete. At that point, prepare a dedicated iOS handoff with the gameplay fixtures, visual and audio references, save behavior and physical-device checks.
 

@@ -1,5 +1,5 @@
 import { illuminate } from "./landscape";
-import type { Records, Run } from "./records";
+import type { Records, Run, Highlight } from "./records";
 import { shine, eclipseCue } from "./audio";
 import { points, drop } from "./engine";
 const colors = [
@@ -518,6 +518,21 @@ export function celebrateBest() {
   );
 }
 
+export function waveStrip(highlight: Highlight) {
+  const { before, aim } = highlight;
+  const waves = drop(before, aim).waves;
+  const strip = document.createElement("span");
+  strip.className = "waveStrip";
+  // Show one gem per wave, using the same leading color as the aurora.
+  for (const wave of waves.slice(-5)) {
+    const tier = Math.max(...wave.merges.map((m) => m.result.tier));
+    const gem = tile(tier);
+    gem.title = colors[tier - 1];
+    strip.append(gem);
+  }
+  return strip;
+}
+
 export function runSheet(
   run: Run,
   score: number,
@@ -539,19 +554,9 @@ export function runSheet(
     const button = document.createElement("button");
     button.className = "runReplay";
     button.onclick = replay;
-    const { before, aim, depth, gain } = highlight;
-    const waves = drop(before, aim).waves;
-    const strip = document.createElement("span");
-    strip.className = "waveStrip";
-    // Show one gem per wave, using the same leading color as the aurora.
-    for (const wave of waves.slice(-5)) {
-      const tier = Math.max(...wave.merges.map((m) => m.result.tier));
-      const gem = tile(tier);
-      gem.title = colors[tier - 1];
-      strip.append(gem);
-    }
+    const { depth, gain } = highlight;
     button.innerHTML = `<span>${depth === 1 ? "Replay fusion" : "Replay chain"}<small>${fmt(depth)} ${depth === 1 ? "wave" : "waves"} · +${fmt(gain)}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6"/></svg>`;
-    button.prepend(strip);
+    button.prepend(waveStrip(highlight));
     sheet.append(button);
   }
   return sheet;

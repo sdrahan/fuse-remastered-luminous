@@ -38,4 +38,9 @@
 - Game over now highlights the longest chain of this run, with points breaking ties. The strip shows the highest resulting color in each of the last five waves. Replay plays the whole turn. The separate lifetime highlight survives Play again.
 - The optional run field in fuse.luminous.v1 stores the starting best and run statistics before animations. Legacy saves with points show known color progress in place of incomplete fusion totals. Their replay can only cover drops made since the update.
 - Browser check on an isolated save reached 1,330 points, 10 fusions and a two-wave +390 replay. Verified reload, lake, records, returning from replay, Play again and 320 × 568 layout.
-- Next candidate is sharing a single cascade via a versioned URL fragment. Validate bounded input before replay, avoid writing to the recipient’s save and test malformed links and existing games. No server, tracking or accounts. Keep iOS and monetization for later.
+
+## Milestone 7 · Shareable cascades
+
+- src/cascade.ts encodes #cascade=1. followed by 49 hex digits and two check digits. The fields are active pair, queued pair, unlocked tier, column, rotation and 42 cells from bottom left in row order. No seed, identifiers, score history or preferences. The check catches copying errors. Anyone can construct a move, so shared results never count toward records.
+- Decode validates length, syntax, placement, gravity and a settled board. The ordinary engine calculates all waves and points from a zero baseline. Keep the fixed Eclipse link in test/cascade.test.ts playable across changes. Version the fragment if the rules or format change.
+- The viewer disables live inputs and saving. Open game removes the fragment and reloads the latest local save. In-browser checks covered two different two-wave links from records and game over, a concurrent change to the live pair, an incomplete link, 320 × 568 layouts and the production Eclipse invitation. Physical-device clipboard behavior remains to be checked.
