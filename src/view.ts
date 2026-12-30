@@ -1,3 +1,4 @@
+import type { hintFor } from "./intro";
 import { illuminate } from "./landscape";
 import type { Records, Run, Highlight } from "./records";
 import { shine, eclipseCue } from "./audio";
@@ -124,6 +125,52 @@ function clearPreview() {
   board.querySelectorAll(".ghost").forEach((n) => n.remove());
   for (const c of grid.children) c.className = "";
 }
+// Entrance animations ride on the regular tiles. Preview and fall already
+// cancel tile animations, so input works from the very first frame.
+export function welcome() {
+  if (reduced.matches) return;
+  void animate(el("lake"), [{ opacity: 0.18 }, { opacity: 1 }], 1000);
+  void animate(
+    document.querySelector("main")!,
+    [{ opacity: 0.28 }, { opacity: 1 }],
+    520,
+  );
+  board.querySelectorAll(".active").forEach((node, i) => {
+    node.getAnimations().forEach((a) => a.cancel());
+    void animate(
+      node,
+      [
+        { transform: "translateY(-28%) scale(.7)", opacity: 0 },
+        { transform: "translateY(0) scale(1.05)", opacity: 1, offset: 0.77 },
+        { transform: "none", opacity: 1 },
+      ],
+      560 + 85 * i,
+    );
+  });
+}
+
+export function showHint(hint?: ReturnType<typeof hintFor>) {
+  const lesson = el("lesson");
+  if (!hint) {
+    if (lesson.hidden) return;
+    lesson.hidden = true;
+    lesson.replaceChildren();
+    return;
+  }
+  const action = document.createElement("span");
+  action.textContent = hint.action;
+  const gems = document.createElement("div");
+  gems.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < hint.count; i++) gems.append(tile(1));
+  const arrow = document.createElement("span");
+  arrow.textContent = "→";
+  gems.append(arrow, tile(2));
+  const title = document.createElement("strong");
+  title.textContent = hint.title;
+  lesson.replaceChildren(gems, title, action);
+  lesson.hidden = false;
+}
+
 export function display(game: Game, aim: Aim, best: number) {
   pieces.clear();
   board.replaceChildren();
@@ -317,14 +364,19 @@ function burst(b: Block, gain: number, depth: number) {
     ).then(() => dot.remove());
   }
 }
-export async function fuse(wave: Wave, depth: number, previous: number) {
+export async function fuse(
+  wave: Wave,
+  depth: number,
+  previous: number,
+  firstCascade = false,
+) {
   const black = wave.merges[0].group[0].tier === 10;
   const unlock = wave.unlocked > previous;
   const brightest = wave.merges.reduce((a, b) =>
     a.result.tier >= b.result.tier ? a : b,
   ).result;
   if (black) eclipse(wave.merges[0].result);
-  if (depth > 1 || black)
+  if ((depth > 1 && !firstCascade) || black)
     announce(black ? "Eclipse" : "Chain " + depth, wave.merges[0].result.tier);
 
   await Promise.all(
@@ -384,7 +436,9 @@ export async function fuse(wave: Wave, depth: number, previous: number) {
       if (result === brightest)
         illuminate("#" + palette[result.tier - 1][0], depth, discovery, black);
       if (discovery || depth > 1) ripple(result);
-      if (discovery)
+      if (firstCascade && !black && result === brightest)
+        announce("First cascade · 3×", result.tier, 1750);
+      else if (discovery && !firstCascade)
         announce(colors[result.tier - 1] + " unlocked", result.tier);
       shine(result.tier, result.x, depth, discovery);
       burst(result, gain, depth);
@@ -462,14 +516,16 @@ function eclipse(result: Block) {
     1590,
   ).then(() => spark.remove());
 }
-function announce(text: string, tier: number) {
+let noticeTimer: number | undefined;
+function announce(text: string, tier: number, ms = 950) {
   const notice = el("announcement");
   notice.style.color = tier === 10 ? "#fff" : "#" + palette[tier - 1][0];
   notice.textContent = text;
   notice.getAnimations().forEach((a) => a.cancel());
   if (reduced.matches) {
     notice.style.opacity = "1";
-    setTimeout(() => (notice.style.opacity = "0"), 700);
+    clearTimeout(noticeTimer);
+    noticeTimer = window.setTimeout(() => (notice.style.opacity = "0"), ms);
     return;
   }
   void animate(
@@ -480,7 +536,7 @@ function announce(text: string, tier: number) {
       { opacity: 1, offset: 0.68 },
       { opacity: 0, translate: "0 -6px" },
     ],
-    950,
+    ms,
   );
 }
 function ripple(b: Block) {

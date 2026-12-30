@@ -1,3 +1,10 @@
+import {
+  afterDrop,
+  afterRotation,
+  hintFor,
+  type Introduction,
+  type Input,
+} from "./intro";
 import { cascadePrefix, decodeCascade } from "./cascade";
 import { copyControl } from "./share";
 import { motionButton, setPanorama } from "./landscape";
@@ -30,6 +37,8 @@ import {
   recordSheet,
   runSheet,
   waveStrip,
+  showHint,
+  welcome,
   celebrateBest,
   display,
   el,
@@ -48,6 +57,7 @@ type Session = {
   music?: boolean;
   records?: Records;
   run?: Run;
+  intro?: Introduction;
 };
 const shared = location.hash.startsWith(cascadePrefix);
 const incoming = shared ? decodeCascade(location.hash) : undefined;
@@ -59,14 +69,23 @@ window.addEventListener("hashchange", () => {
 const key = "fuse.luminous.v1";
 const fresh = (intro = false) =>
   start(crypto.getRandomValues(new Uint32Array(1))[0], intro);
-function load(): Session {
+function load(): Session | undefined {
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? "null");
     if (data?.game?.blocks && data.aim && data.game.next?.length === 2)
       return data;
   } catch {}
-  return { game: fresh(true), best: 0, aim: center, sound: true };
 }
+function newPlayer(): Session {
+  return {
+    game: fresh(true),
+    best: 0,
+    aim: center,
+    sound: true,
+    intro: { step: "drop", rotated: false },
+  };
+}
+const savedSession = load();
 let {
   game,
   best,
@@ -75,7 +94,8 @@ let {
   music = sound,
   records = initialRecords(game),
   run = initialRun(game, best),
-} = load();
+  intro,
+} = savedSession ?? newPlayer();
 let surpassedBest = game.score > 0 && game.score === best;
 let saved = false;
 function save() {
@@ -83,7 +103,7 @@ function save() {
   try {
     localStorage.setItem(
       key,
-      JSON.stringify({ game, best, aim, sound, music, records, run }),
+      JSON.stringify({ game, best, aim, sound, music, records, run, intro }),
     );
     saved = true;
   } catch {
@@ -92,6 +112,22 @@ function save() {
 }
 const dialog = document.querySelector("dialog")!;
 let busy = false;
+let input: Input = matchMedia("(pointer: coarse)").matches ? "touch" : "mouse";
+function updateHint() {
+  showHint(hintFor(intro, input));
+}
+function useInput(next: Input) {
+  if (
+    input === next ||
+    !intro ||
+    intro.step === "cascade" ||
+    busy ||
+    dialog.open
+  )
+    return;
+  input = next;
+  updateHint();
+}
 const back = el("return");
 const board = document.querySelector("main")!;
 function watchLake() {
@@ -218,6 +254,8 @@ dialog.onclose = () => {
   }
   if (dialog.returnValue === "preview") void demonstrate();
   if (dialog.returnValue === "new") {
+    if (intro) intro = { step: "cascade" };
+    updateHint();
     game = fresh();
     run = initialRun(game, best);
     surpassedBest = false;
@@ -293,6 +331,7 @@ el("confirm").onclick = () => {
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function demonstrate(clip?: Highlight) {
   busy = true;
+  showHint();
   const { game: example, turn } = clip
     ? { game: clip.before, turn: drop(clip.before, clip.aim) }
     : eclipseDemo();
@@ -315,7 +354,10 @@ async function demonstrate(clip?: Highlight) {
       marker.textContent = "Replay · +" + clip.gain.toLocaleString("en-US");
     await pause(1200);
   } finally {
-    if (!shared) display(game, aim, best);
+    if (!shared) {
+      display(game, aim, best);
+      updateHint();
+    }
     document.body.classList.remove("watching");
     el("demo").hidden = true;
     busy = false;
@@ -328,15 +370,16 @@ async function resolveTurn(
   turn: ReturnType<typeof drop>,
   unlocked: number,
   prior: number,
-  demo?: "Replay" | "Preview",
+  mode?: "Replay" | "Preview" | "firstCascade",
 ) {
+  const demo = mode === "Replay" || mode === "Preview";
   await fall(turn.landed);
   landingCue();
   for (const [i, wave] of turn.waves.entries()) {
     if (demo) {
       const gain = wave.merges.reduce((total, m) => total + m.gain, 0);
       el("demo").textContent =
-        demo +
+        mode +
         " · " +
         (i + 1) +
         " / " +
@@ -344,7 +387,7 @@ async function resolveTurn(
         " · +" +
         gain.toLocaleString("en-US");
     }
-    await fuse(wave, i + 1, unlocked);
+    await fuse(wave, i + 1, unlocked, mode === "firstCascade" && i === 1);
     unlocked = wave.unlocked;
     stats(wave, demo ? prior : Math.max(prior, wave.score));
     if (demo) await pause(360);
@@ -353,7 +396,10 @@ async function resolveTurn(
 async function play() {
   busy = true;
   const unlocked = game.unlocked;
+  showHint();
   const turn = drop(game, aim);
+  const firstCascade = !!intro && turn.waves.length >= 2;
+  intro = afterDrop(intro, turn.waves);
   records = recordTurn(records, game, aim, turn);
   run.stats = recordTurn(run.stats, game, aim, turn);
   game = turn.game;
@@ -361,7 +407,12 @@ async function play() {
   best = Math.max(best, game.score);
   aim = center;
   save();
-  await resolveTurn(turn, unlocked, prior);
+  await resolveTurn(
+    turn,
+    unlocked,
+    prior,
+    firstCascade ? "firstCascade" : undefined,
+  );
   if (!surpassedBest && best > prior) {
     surpassedBest = true;
     if (prior > 0) celebrateBest();
@@ -370,6 +421,7 @@ async function play() {
   else {
     if (mouseColumn !== undefined) aim = move(center, mouseColumn - 1);
     spawn(game, aim);
+    updateHint();
     save();
   }
   busy = false;
@@ -384,6 +436,8 @@ function action(key: string, x?: number) {
   }
   if (key === "ArrowUp") {
     aim = rotate(aim);
+    intro = afterRotation(intro);
+    updateHint();
     rotateCue();
   } else aim = move(aim, x ?? aim.x + (key === "ArrowLeft" ? -1 : 1));
   if (old.x === aim.x && old.rotation === aim.rotation) return;
@@ -423,11 +477,14 @@ window.onkeydown = (e) => {
   if (document.activeElement instanceof HTMLButtonElement)
     document.activeElement.blur();
   mouseColumn = undefined;
+  useInput("keyboard");
   action(e.key);
 };
 document
   .querySelectorAll<HTMLButtonElement>("[data-action]")
   .forEach((button) => {
+    button.onpointerdown = (event) =>
+      useInput(event.pointerType === "mouse" ? "mouse" : "touch");
     button.onclick = () => {
       mouseColumn = undefined;
       action(button.dataset.action!);
@@ -436,6 +493,7 @@ document
 const field = el("play");
 let touch: { id: number; input: ReturnType<typeof gesture> } | undefined;
 function track(e: PointerEvent) {
+  useInput("mouse");
   const rect = field.getBoundingClientRect();
   mouseColumn = Math.floor((6 * (e.clientX - rect.left)) / rect.width);
   action("aim", mouseColumn - (aim.rotation % 2 ? 0 : 1));
@@ -443,6 +501,7 @@ function track(e: PointerEvent) {
 field.oncontextmenu = (e) => e.preventDefault();
 field.onpointerdown = (e) => {
   if (!e.isPrimary || busy) return;
+  useInput(e.pointerType === "mouse" ? "mouse" : "touch");
   if (e.pointerType === "mouse") {
     if (e.button === 2) action("ArrowUp");
     else if (e.button === 0) {
@@ -488,6 +547,8 @@ if (shared) {
   showShared();
 } else {
   display(game, aim, best);
+  if (!savedSession) welcome();
+  updateHint();
   save();
   if (game.over) modal("over");
 }

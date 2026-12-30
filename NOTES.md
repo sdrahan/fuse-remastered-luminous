@@ -44,3 +44,9 @@
 - src/cascade.ts encodes #cascade=1. followed by 49 hex digits and two check digits. The fields are active pair, queued pair, unlocked tier, column, rotation and 42 cells from bottom left in row order. No seed, identifiers, score history or preferences. The check catches copying errors. Anyone can construct a move, so shared results never count toward records.
 - Decode validates length, syntax, placement, gravity and a settled board. The ordinary engine calculates all waves and points from a zero baseline. Keep the fixed Eclipse link in test/cascade.test.ts playable across changes. Version the fragment if the rules or format change.
 - The viewer disables live inputs and saving. Open game removes the fragment and reloads the latest local save. In-browser checks covered two different two-wave links from records and game over, a concurrent change to the live pair, an incomplete link, 320 × 568 layouts and the production Eclipse invitation. Physical-device clipboard behavior remains to be checked.
+
+## Milestone 8 · First encounter
+
+- A new save starts with a brief, interruptible entrance and guidance in the upper three empty rows. All 22 legal openings on the original board fuse four or six coral blocks. The diagram reflects the actual group and suggests rotation only if the player has yet to try it. Rotation or a second drop clears the hints.
+- The optional intro field advances before animations. A restart skips the lessons and leaves the first live cascade celebration pending. The second wave shows its 3× multiplier once. Existing saves without intro, previews and shared links stay outside onboarding.
+- For a fresh playtest use a new preview port or browser profile. Leave existing saves intact. Verified a rotated 80-point drop, a 120-point opening, replay and reload between moves, and a first cascade reaching 440 points at 320 × 568. Touch wording is unit tested. Physical-device touch and reduced-motion checks remain.

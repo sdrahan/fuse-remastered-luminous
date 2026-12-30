@@ -1,6 +1,6 @@
 # Fuse · Luminous
 
-An untimed, endless puzzle game. Drop pairs, connect at least three matching blocks along their sides, and use gravity to build chains. The first run uses the 2017 tutorial board. Restarts begin empty.
+An untimed, endless puzzle game. Drop pairs, connect at least three matching blocks along their sides, and use gravity to build chains. The first run uses the 2017 tutorial board. Play immediately in any column. Hints adapt to your controls and disappear by the second drop. Restarts begin empty.
 
 | Input | Move | Rotate | Drop |
 | --- | --- | --- | --- |
