@@ -6,7 +6,7 @@
 - A black match takes the whole board, scores each constituent tier, leaves one black at the anchor and resets the generation ceiling to one. The queued pair survives. Saving the ceiling explicitly avoids the original reload bug that treated the leftover black as a tier-ten unlock.
 - ScoreCalculator increments the one-based wave depth a second time. The opening six reds award 120, verified on Coolmath Games. Floating gains show the actual award here. Multipliers continue linearly beyond 10 instead of returning NaN when the original lookup runs out.
 - The optional comparison ran 200 deterministic games (5,430 turns), comparing visible board, depth, score, loss and unlocks. It feeds identical pairs to both implementations. Separate fixtures cover weight boundaries, rotation, black and overflow.
-- Browser checks included keyboard and mouse play, reload, overflow, restart, phone-sized buttons, portrait and landscape layouts. Gesture interpretation is unit tested. Next playtest on physical iOS and Android devices, especially swipe thresholds, safe areas and audio interruptions. Offline installation and native packaging remain future work.
+- Browser checks included keyboard and mouse play, reload, overflow, restart, phone-sized buttons, portrait and landscape layouts. Gesture interpretation is unit tested. Next playtest on physical iOS and Android devices, especially swipe thresholds, safe areas and audio interruptions. Native packaging remains future work.
 
 ## Milestone 2 · Stillwater and Eclipse
 
@@ -19,3 +19,9 @@
 - src/records.ts tracks best drop, fusion and eclipse counts, highest tier reached, and one replay per browser origin. Earlier saves supply best score and known colors. Counters start with this update.
 - A chain is ranked by wave count, then total points. Simultaneous groups count separately as fusions. Only live drops advance records. The replay stores a single pre-drop game and aim and runs the same engine as live play. Rule changes in future versions may require replay migration.
 - Verified reload, rotation restoration, game over, replay and restart in an isolated browser save. A two-wave replay awarded 60 and 300 in sequence, restored the run and left counters unchanged.
+
+## Milestone 4 · Offline play
+
+- After Vite, scripts/offline.mjs generates dist/sw.js with a content revision and integrity checks for each bundled asset. One batch installs the game, icons, fonts, landscape and music. Activation removes only older Fuse caches. Saves stay in localStorage. Online navigation prefers new HTML with a short timeout before using the cached copy.
+- Home-screen icon source is scripts/icon.svg. The checked-in PNGs were rendered at 180, 192 and 512 px with resvg. No new runtime or build dependency.
+- Browser check on an isolated preview port: wait for Ready offline, score a fusion and rotate. Stop the server, reload, replay, drop again, close and reopen. Repeat after changing the build and reconnecting. Verified on desktop and checked the Help layout at 320 × 568. Physical home-screen installation and standalone phone audio still need device testing.

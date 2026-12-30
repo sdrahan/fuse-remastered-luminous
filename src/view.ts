@@ -555,3 +555,36 @@ export function recordSheet(records: Records, best: number) {
   sheet.append(chain);
   return sheet;
 }
+
+// A small, self-contained diagram using the same artwork as the board.
+export function instructions() {
+  const sheet = document.createElement("div");
+  sheet.className = "instructions";
+  sheet.innerHTML = `
+ <div class="lesson" aria-label="Three coral blocks fuse into one orange block at the bottom left">
+ <div class="example before"></div>
+ <svg viewBox="0 0 32 24"><path d="M2 12h27m-9-9 9 9-9 9"/></svg>
+ <div class="example after"></div>
+ </div>
+ <p>Connect 3 or more like colors along their sides. They fuse at the leftmost spot in the lowest matching row.</p>
+ <p>Each block falls separately. Stay below the rim once all fusions finish.</p>
+ <dl>
+ <dt>Move</dt><dd>Aim, slide or press ←&nbsp;→</dd>
+ <dt>Rotate</dt><dd>Right-click, tap or press ↑</dd>
+ <dt>Drop</dt><dd>Click, swipe down, ↓ or Space</dd>
+ </dl>
+ <p class="tips">Tap <b>Best</b> for replays or the <b>color chain</b> for scoring and an eclipse preview.</p>`;
+  for (const element of sheet.querySelectorAll(".example")) {
+    const input = element.classList.contains("before");
+    for (let i = 0; i < 4; i++) {
+      const cell =
+        input && i !== 1
+          ? tile(1)
+          : !input && i === 2
+            ? tile(2)
+            : document.createElement("i");
+      element.append(cell);
+    }
+  }
+  return sheet;
+}

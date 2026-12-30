@@ -1,3 +1,4 @@
+import { offlineInfo, prepareOffline } from "./offline";
 import {
   initialRecords,
   recordTurn,
@@ -20,6 +21,7 @@ import {
 import { eclipseDemo } from "./eclipse";
 import {
   spectrum,
+  instructions,
   recordSheet,
   celebrateBest,
   display,
@@ -59,14 +61,16 @@ let {
   records = initialRecords(game),
 } = load();
 let surpassedBest = game.score > 0 && game.score === best;
+let saved = false;
 function save() {
   try {
     localStorage.setItem(
       key,
       JSON.stringify({ game, best, aim, sound, music, records }),
     );
+    saved = true;
   } catch {
-    /* Storage may be disabled. */
+    saved = false;
   }
 }
 const dialog = document.querySelector("dialog")!;
@@ -81,11 +85,14 @@ function modal(mode: "help" | "over" | "restart") {
     : lost
       ? "Game over"
       : "Restart game?";
-  el("copy").innerHTML = help
-    ? "<p>Connect three or more blocks of one color along their sides. They fuse at the leftmost spot in the lowest matching row. Chain fusions for bigger scores.</p><p>Tap Best to replay your longest chain. Tap the color chain for scoring and an eclipse preview. Keep the stack inside the board. A black match clears everything down to one black block.</p><p><b>Mouse</b> · Aim, click to drop, right-click to rotate.</p><p><b>Keys</b> · ← → move, ↑ rotate, ↓ or Space drop.</p><p><b>Touch</b> · Slide sideways, tap to rotate, swipe down to drop.</p>"
-    : lost
+  if (help) {
+    dialog.className = "help";
+    el("copy").replaceChildren(instructions(), ...offlineInfo(saved));
+  } else {
+    el("copy").textContent = lost
       ? "You scored " + game.score.toLocaleString("en-US") + " points."
       : "Your current run will end. Your best score will stay.";
+  }
   if (lost) {
     const button = document.createElement("button");
     button.className = "summary";
@@ -363,3 +370,5 @@ field.onpointercancel = () => {
 display(game, aim, best);
 save();
 if (game.over) modal("over");
+
+void prepareOffline();

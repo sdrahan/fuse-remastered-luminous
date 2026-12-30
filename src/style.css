@@ -811,3 +811,109 @@ dialog.records {
     margin-top: 17px;
   }
 }
+
+dialog.help {
+  width: min(92vw, 460px);
+  padding: clamp(18px, 4vw, 27px);
+}
+.help h2 {
+  text-align: center;
+  font-size: 1.55em;
+}
+.lesson {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  margin: 18px auto 22px;
+}
+.lesson svg {
+  width: 26px;
+  color: #c7c1ed;
+}
+.example {
+  display: grid;
+  font-size: clamp(28px, 8vw, 40px);
+  grid-template-columns: repeat(2, 1em);
+  gap: 0.08em;
+}
+.example i {
+  background: #12123877;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  border: 1px solid #ffffff0f;
+}
+.example.after .tile {
+  outline: 1px solid #fff9;
+  outline-offset: 2px;
+}
+.instructions p {
+  margin: 10px 0;
+}
+.instructions dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 16px;
+  font-size: 0.95em;
+  padding: 14px 0;
+  margin: 15px 0;
+  border-block: 1px solid #b4aaf32b;
+}
+.instructions dt,
+.instructions b {
+  font-weight: 550;
+  color: white;
+}
+.instructions dd {
+  margin: 0;
+}
+.tips {
+  font-size: 0.92em;
+  color: #cbc7e6;
+}
+.availability {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  color: #cac5f2;
+  font-size: 0.85em;
+  margin-top: 16px;
+}
+.availability span + span:before {
+  content: "·";
+  margin-right: 10px;
+}
+#install {
+  width: 100%;
+  margin-top: 12px;
+  border-radius: 14px;
+  min-height: 44px;
+}
+.help form {
+  margin-top: 12px;
+}
+.help #cancel {
+  color: #19163c;
+  background: #dbd4ff;
+}
+@media (max-height: 700px), (max-width: 375px) {
+  dialog.help {
+    font-size: 14px;
+    line-height: 1.4;
+    padding: 16px 19px;
+  }
+  .lesson {
+    margin: 12px auto;
+  }
+  .example {
+    font-size: 26px;
+  }
+  .instructions dl {
+    gap: 4px 12px;
+    padding: 10px 0;
+    margin: 10px 0;
+  }
+  .availability {
+    margin-top: 10px;
+  }
+}

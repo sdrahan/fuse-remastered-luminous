@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="0" y2="100%"><stop stop-color="#292359"/><stop offset="1" stop-color="#0e0e2e"/></linearGradient>
+ <linearGradient id="ruby" x1="0" y1="0" x2="35%" y2="100%"><stop stop-color="#ffada8"/><stop offset=".52" stop-color="#ff5369"/><stop offset="1" stop-color="#d71e57"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#f16592" stop-opacity=".85"/><stop offset="1" stop-color="#f1517a" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="512" fill="url(#night)"/>
+<circle cx="256" cy="256" r="248" fill="url(#halo)"/><g fill="#fff3d4">
+<path d="M92 68Q93 90 114 91Q93 92 92 114Q91 92 70 91Q91 90 92 68"/>
+<path d="M415 382Q417 411 444 413Q417 415 415 444Q413 415 386 413Q413 411 415 382"/>
+<circle cx="414" cy="106" r="4"/><circle cx="77" cy="342" r="3"/><circle cx="329" cy="67" r="3"/><circle cx="150" cy="442" r="4"/>
+</g>
+<rect x="104" y="108" width="304" height="304" rx="68" fill="#aa1848"/>
+<rect x="104" y="100" width="304" height="304" rx="68" fill="url(#ruby)" stroke="#ffb5b6" stroke-width="4"/>
+<rect x="122" y="118" width="268" height="268" rx="52" stroke="#ff989d" stroke-width="3" fill="none"/>
+<path d="M256 138Q269 239 370 252Q269 265 256 366Q243 265 142 252Q243 239 256 138" fill="#fffdf8"/>
+</svg>
