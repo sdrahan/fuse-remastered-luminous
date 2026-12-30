@@ -1,3 +1,4 @@
+import { tr, fmt } from "./i18n";
 import { motion as reduced } from "./preferences";
 import { turnArc, fallTime, chainPace } from "./movement";
 import type { hintFor } from "./intro";
@@ -12,18 +13,6 @@ import {
   sampleColor,
 } from "./audio";
 import { points, drop } from "./engine";
-const colors = [
-  "Coral",
-  "Orange",
-  "Yellow",
-  "Lime",
-  "Teal",
-  "Sky",
-  "Indigo",
-  "Violet",
-  "Pink",
-  "Black",
-];
 import {
   active,
   landing,
@@ -90,7 +79,7 @@ function tile(tier: number) {
   node.className = "tile";
   node.dataset.tier = String(tier);
   node.setAttribute("role", "img");
-  node.setAttribute("aria-label", colors[tier - 1]);
+  node.setAttribute("aria-label", tr.colors[tier - 1]);
   const [light, base, dark, path] = palette[tier - 1];
   node.style.cssText =
     "--light:#" +
@@ -201,10 +190,7 @@ export function stats(
   first?: Block,
 ) {
   el("scoreboard").classList.toggle("long", best >= 100000);
-  if (
-    game.score &&
-    el("score").textContent !== game.score.toLocaleString("en-US")
-  ) {
+  if (game.score && el("score").textContent !== fmt(game.score)) {
     void animate(
       el("score"),
       [
@@ -214,12 +200,14 @@ export function stats(
       330,
     );
   }
-  el("score").textContent = game.score.toLocaleString("en-US");
-  el("best").textContent = best.toLocaleString("en-US");
+  el("score").textContent = fmt(game.score);
+  el("best").textContent = fmt(best);
   const chain = el("chain");
   const old = chain.querySelectorAll(".tile:not(.locked)").length;
-  if (old === game.unlocked) return;
-  chain.setAttribute("aria-label", game.unlocked + " of 10 colors unlocked");
+  if (old === game.unlocked && chain.lang === document.documentElement.lang)
+    return;
+  chain.lang = document.documentElement.lang;
+  chain.setAttribute("aria-label", game.unlocked + tr.unlockedCount);
   chain.replaceChildren(
     ...palette.map((_, i) => {
       const node = tile(i + 1);
@@ -258,15 +246,17 @@ export function spawn(game: Game, aim: Aim) {
 function placement(game: Game, targets: Block[]) {
   const pair = targets.map(
     (b) =>
-      colors[b.tier - 1] +
-      " column " +
+      tr.colors[b.tier - 1] +
+      tr.column +
       (b.x + 1) +
-      (b.y >= 7 ? " above the rim" : ", row " + (b.y + 1)),
+      (b.y >= 7 ? tr.above : tr.row + (b.y + 1)),
   );
   return (
     pair.join(". ") +
-    ". Next " +
-    game.next.map((t) => colors[t - 1]).join(" and ") +
+    ". " +
+    tr.next +
+    " " +
+    game.next.map((t) => tr.colors[t - 1]).join(tr.and) +
     "."
   );
 }
@@ -279,15 +269,16 @@ export function readBoard(game: Game, aim: Aim) {
       x +
       1 +
       ": " +
-      (stack.map((b) => colors[b.tier - 1]).join(", ") || "empty")
+      (stack.map((b) => tr.colors[b.tier - 1]).join(", ") || tr.empty)
     );
   });
   el("boardText").replaceChildren(
-    "Score " +
-      game.score +
+    tr.score +
+      " " +
+      fmt(game.score) +
       ". " +
       placement(game, landing(game, aim)) +
-      " Columns from bottom to top. " +
+      tr.columns +
       columns.join(". "),
   );
 }
@@ -426,7 +417,7 @@ export async function fall(targets: Block[], pair = false, depth = 0) {
 function burst(b: Block, gain: number, depth: number) {
   const label = document.createElement("div");
   label.className = "gain";
-  label.textContent = "+" + gain.toLocaleString("en-US");
+  label.textContent = "+" + fmt(gain);
   label.style.setProperty("--light", "#" + palette[b.tier - 1][0]);
   label.style.left = (Math.min(5.2, Math.max(0.8, b.x + 0.5)) * 100) / 6 + "%";
   label.style.bottom = ((b.y + 0.65) * 100) / 7 + "%";
@@ -591,7 +582,7 @@ export async function fuse(
   if (black) eclipse(wave.merges[0].result);
   if (first?.tier === 10) blackPrelude(first);
   if ((depth > 1 && !firstCascade) || black)
-    announce(black ? "Eclipse" : "Chain " + depth, wave.merges[0].result.tier);
+    announce(black ? tr.eclipse : tr.combo + depth, wave.merges[0].result.tier);
 
   await Promise.all(
     wave.merges.map(async ({ group, result, gain }) => {
@@ -661,18 +652,16 @@ export async function fuse(
       if (debut) {
         radiate(node, result.tier);
         discoveryCue(result.tier, result.x);
-        const name = colors[result.tier - 1];
+        const name = tr.colors[result.tier - 1];
         announce(
-          firstCascade && !birth
-            ? name + " · Cascade 3×"
-            : name + " discovered",
+          firstCascade && !birth ? name + tr.cascade : name + tr.discovered,
           result.tier,
           birth ? 2600 : 1400 + result.tier * 90,
         );
       } else if (!first && firstCascade && !black && result === brightest)
-        announce("First cascade · 3×", result.tier, 1750);
+        announce(tr.firstCascade, result.tier, 1750);
       else if (!first && discovery && !firstCascade)
-        announce(colors[result.tier - 1] + " unlocked", result.tier);
+        announce(tr.colors[result.tier - 1] + tr.unlocked, result.tier);
       shine(result.tier, result.x, depth, discovery);
       burst(result, gain, depth);
       await animate(
@@ -704,11 +693,8 @@ export function spectrum() {
   palette.forEach((_, i) => {
     const slot = document.createElement("div");
     const icon = tile(i + 1);
-    icon.title = colors[i];
-    slot.append(
-      icon,
-      document.createTextNode(points[i].toLocaleString("en-US")),
-    );
+    icon.title = tr.colors[i];
+    slot.append(icon, document.createTextNode(fmt(points[i])));
     list.append(slot);
   });
   return list;
@@ -835,7 +821,7 @@ export function waveStrip(highlight: Highlight) {
   for (const wave of waves.slice(-5)) {
     const tier = Math.max(...wave.merges.map((m) => m.result.tier));
     const gem = tile(tier);
-    gem.title = colors[tier - 1];
+    gem.title = tr.colors[tier - 1];
     strip.append(gem);
   }
   return strip;
@@ -848,22 +834,22 @@ export function runSheet(
   replay: () => void,
 ) {
   const { highest, fusions, highlight, eclipses } = run.stats;
-  const fmt = (n: number) => Number(n).toLocaleString("en-US");
+
   const record = score > run.previousBest && run.previousBest > 0;
   const sheet = document.createElement("div");
   sheet.innerHTML = `
-    <div class="recordHero"><span>${record ? "✦ New personal best ✦" : "Final score"}</span><b>${fmt(score)}</b></div>
+    <div class="recordHero"><span>${record ? tr.newBest : tr.final}</span><b>${fmt(score)}</b></div>
     <div class="figures">
-      <div>${record ? "Previous best" : "Best score"}<b>${fmt(record ? run.previousBest : best)}</b></div>
-      <div>${run.partial ? "Colors" : "Fusions"}<b>${run.partial ? fmt(highest) + " / 10" : fmt(fusions)}</b></div>
-      <div>${eclipses ? "Eclipses" : "Highest color"}<b>${eclipses ? fmt(eclipses) : colors[highest - 1]}</b></div>
+      <div>${record ? tr.previous : tr.high}<b>${fmt(record ? run.previousBest : best)}</b></div>
+      <div>${run.partial ? tr.colorsLabel : tr.fusions}<b>${run.partial ? fmt(highest) + " / 10" : fmt(fusions)}</b></div>
+      <div>${eclipses ? tr.eclipses : tr.highest}<b>${eclipses ? fmt(eclipses) : tr.colors[highest - 1]}</b></div>
     </div>`;
   if (highlight) {
     const button = document.createElement("button");
     button.className = "runReplay";
     button.onclick = replay;
     const { depth, gain } = highlight;
-    button.innerHTML = `<span>${depth === 1 ? "Replay fusion" : "Replay chain"}<small>${fmt(depth)} ${depth === 1 ? "wave" : "waves"} · +${fmt(gain)}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6"/></svg>`;
+    button.innerHTML = `<span>${depth === 1 ? tr.replayFusion : tr.replayChain}<small>${fmt(depth)} ${depth === 1 ? tr.wave : tr.waves} · +${fmt(gain)}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6"/></svg>`;
     button.prepend(waveStrip(highlight));
     sheet.append(button);
   }
@@ -872,23 +858,20 @@ export function runSheet(
 
 export function recordSheet(records: Records, best: number) {
   const sheet = document.createElement("div");
-  const fmt = (n: number) => Number(n).toLocaleString("en-US");
+
   const { highest, highlight } = records;
   sheet.innerHTML = `
- <div class="recordHero"><span>Best score</span><b>${fmt(best)}</b></div>
+ <div class="recordHero"><span>${tr.high}</span><b>${fmt(best)}</b></div>
  <div class="figures">
- <div>Best drop<b>${fmt(records.bestDrop)}</b></div>
- <div>Fusions<b>${fmt(records.fusions)}</b></div>
- <div>Eclipses<b>${fmt(records.eclipses)}</b></div>
+ <div>${tr.bestDrop}<b>${fmt(records.bestDrop)}</b></div>
+ <div>${tr.fusions}<b>${fmt(records.fusions)}</b></div>
+ <div>${tr.eclipses}<b>${fmt(records.eclipses)}</b></div>
  </div>
- <div class="recordLabel">Colors reached <span>${fmt(highest)} / 10</span></div>`;
+ <div class="recordLabel">${tr.reached} <span>${fmt(highest)} / 10</span></div>`;
   const row = document.createElement("div");
   row.className = "collection";
   row.setAttribute("role", "group");
-  row.setAttribute(
-    "aria-label",
-    "Select a discovered color to hear its tone and see its value",
-  );
+  row.setAttribute("aria-label", tr.listen);
   const detail = document.createElement("div");
   detail.className = "colorDetail";
   detail.role = "status";
@@ -898,23 +881,23 @@ export function recordSheet(records: Records, best: number) {
     );
     const icon = tile(index + 1);
     const name = document.createElement("b");
-    name.textContent = colors[index];
+    name.textContent = tr.colors[index];
     name.style.color = index === 9 ? "#fff" : "#" + palette[index][0];
     const value = document.createElement("span");
-    value.textContent = fmt(points[index]) + " pts per block";
+    value.textContent = fmt(points[index]) + tr.points;
     detail.replaceChildren(icon, name, value);
   }
   palette.forEach((_, i) => {
     if (i >= highest) {
       const lock = document.createElement("div");
-      lock.title = "Undiscovered";
+      lock.title = tr.unknown;
       row.append(lock);
       return;
     }
     const button = document.createElement("button");
     button.autofocus = i === highest - 1;
-    button.setAttribute("aria-label", colors[i]);
-    button.title = colors[i];
+    button.setAttribute("aria-label", tr.colors[i]);
+    button.title = tr.colors[i];
     button.append(tile(i + 1));
     button.onclick = () => {
       select(i);
@@ -934,20 +917,21 @@ export function recordSheet(records: Records, best: number) {
   chain.className = "highlight";
   const title = document.createElement("div");
   title.className = "recordLabel";
-  title.textContent = "Longest chain";
+  title.textContent = tr.longest;
   chain.append(title);
   if (highlight) {
     const { depth, gain } = highlight;
     const description = document.createElement("div");
     description.className = "chainResult";
-    description.textContent = fmt(depth) + (depth === 1 ? " wave" : " waves");
+    description.textContent =
+      fmt(depth) + (depth === 1 ? " " + tr.wave : " " + tr.waves);
     const bonus = document.createElement("span");
     bonus.textContent = "+" + fmt(gain);
     description.append(bonus);
     chain.append(description);
   } else {
     const hint = document.createElement("p");
-    hint.textContent = "Make a fusion to save your first replay here.";
+    hint.textContent = tr.firstReplay;
     chain.append(hint);
   }
   sheet.append(chain);
@@ -959,19 +943,19 @@ export function instructions() {
   const sheet = document.createElement("div");
   sheet.className = "instructions";
   sheet.innerHTML = `
- <div class="lesson" aria-label="Three coral blocks fuse into one orange block at the bottom left">
+ <div class="lesson" aria-label="${tr.example}">
  <div class="example before"></div>
  <svg viewBox="0 0 32 24"><path d="M2 12h27m-9-9 9 9-9 9"/></svg>
  <div class="example after"></div>
  </div>
- <p>Connect 3 or more like colors along their sides. They fuse at the leftmost spot in the lowest matching row.</p>
- <p>Each block falls separately. Stay below the rim once all fusions finish.</p>
+ <p>${tr.rule}</p>
+ <p>${tr.gravity}</p>
  <dl>
- <dt>Move</dt><dd>Aim, slide or press ←&nbsp;→</dd>
- <dt>Rotate</dt><dd>Right-click, tap or press ↑</dd>
- <dt>Drop</dt><dd>Click, swipe down, ↓ or Space</dd>
+ <dt>${tr.move}</dt><dd>${tr.howMove}</dd>
+ <dt>${tr.rotate}</dt><dd>${tr.howRotate}</dd>
+ <dt>${tr.drop}</dt><dd>${tr.howDrop}</dd>
  </dl>
- <p class="tips">Tap <b>Best</b> for replays or the <b>color chain</b> for scoring. Press <b>B</b> for a screen reader board summary, <b>S</b> for settings or <b>L</b> for the lake.</p>`;
+ <p class="tips">${tr.tips}</p>`;
   for (const element of sheet.querySelectorAll(".example")) {
     const input = element.classList.contains("before");
     for (let i = 0; i < 4; i++) {

@@ -70,3 +70,9 @@
 - Compare the last read value before saving and watch storage and pageshow events. Stale tabs ask to reload. This guards against normal tab switching. Local storage provides no atomic lock for simultaneous writes. Shared replays remain read-only. Cancel pointer gestures on blur, resize or visibility changes.
 - Serve cached HTML and assets together. A complete replacement waits for old windows to close before activation. Help reports pending updates. Keep the same origin when upgrading.
 - Verified on an isolated production preview. Reloaded mid-drop at 120, checked stale-tab protection, stopped the server, played and reopened records offline, then restarted with another build. The waiting update activated after closing the tab. Aim and score survived, the next fusion reached 280 and reloading kept 280. Tests cover damage, quota errors, blocked storage, Eclipse and 100 seeded runs round-tripped after every turn. Physical mobile suspend and installed app updates remain device checks.
+
+## English and German
+
+- Edit the in-game copy in src/locales/en.ts and src/locales/de.ts. Keep the keys and tier order aligned. The tips and control descriptions use trusted HTML. Fuse · Luminous and Stillwater retain their names.
+- src/i18n.ts handles language selection, labels and number formatting. The separate fuse.luminous.language preference accepts auto, en or de. No change to saves, replay encoding or the engine.
+- Browser checks covered live switching, persistence, the opening fusion, screen reader text, Help, records, color values and settings at 320 × 568 and 568 × 320. Recheck these layouts after playtest edits.

@@ -1,3 +1,4 @@
+import { tr, fmt, applyLanguage, preference, translateLabels } from "./i18n";
 import { key, openSession, type Session } from "./session";
 import { afterDrop, afterRotation, hintFor, type Input } from "./intro";
 import { cascadePrefix, decodeCascade } from "./cascade";
@@ -37,6 +38,7 @@ import {
   stats,
 } from "./view";
 
+applyLanguage();
 const shared = location.hash.startsWith(cascadePrefix);
 const incoming = shared ? decodeCascade(location.hash) : undefined;
 // A pasted fragment can navigate within the same document. Re-enter through
@@ -78,7 +80,7 @@ function warn(title: string, message: string, reload = false) {
   outdated = reload;
   el("saveTitle").textContent = title;
   el("saveMessage").textContent = message;
-  el("saveAction").textContent = reload ? "Open latest game" : "Continue";
+  el("saveAction").textContent = reload ? tr.latest : tr.resume;
   if (!notice.open) notice.showModal();
 }
 notice.oncancel = (e) => {
@@ -88,11 +90,7 @@ notice.onclose = () => {
   if (outdated) location.reload();
 };
 function changed() {
-  warn(
-    "Game changed",
-    "Your saved game changed in another tab. Open the latest game to continue here.",
-    true,
-  );
+  warn(tr.changed, tr.changedNote, true);
 }
 if (!shared) {
   const check = () => {
@@ -122,17 +120,14 @@ function save() {
   if (result === "changed") changed();
   if (result === "unavailable" && !warned) {
     warned = true;
-    warn(
-      "Autosave unavailable",
-      "You can keep playing. Changes may be lost when you leave this page. Check your browser’s storage settings or free up space.",
-    );
+    warn(tr.noSave, tr.noSaveNote);
   }
 }
 const dialog = el("gameDialog") as HTMLDialogElement;
 let busy = false;
 let input: Input = matchMedia("(pointer: coarse)").matches ? "touch" : "mouse";
 function updateHint() {
-  showHint(hintFor(intro, input));
+  showHint(hintFor(intro, input, tr));
 }
 function useInput(next: Input) {
   if (
@@ -171,11 +166,7 @@ function modal(mode: "help" | "over" | "restart") {
   el("confirm").setAttribute("value", "new");
   const help = mode === "help",
     lost = mode === "over";
-  el("title").textContent = help
-    ? "How to play"
-    : lost
-      ? "Game over"
-      : "Restart game?";
+  el("title").textContent = help ? tr.help : lost ? tr.over : tr.restartAsk;
   if (help) {
     dialog.className = "help";
     el("copy").replaceChildren(instructions(), ...offlineInfo(saved));
@@ -188,64 +179,61 @@ function modal(mode: "help" | "over" | "restart") {
       }),
     );
   } else {
-    el("copy").textContent =
-      "Your current run will end. Your best score will stay.";
+    el("copy").textContent = tr.restartNote;
   }
   if (lost) {
     if (run.stats.highlight)
       el("copy").append(copyControl(run.stats.highlight));
     const button = document.createElement("button");
     button.className = "summary";
-    button.textContent = "Personal records  ›";
+    button.textContent = tr.records + "  ›";
     button.onclick = showRecords;
     el("copy").append(button);
   }
   if (help || lost) {
     const watch = document.createElement("button");
     watch.className = "summary";
-    watch.textContent = "Watch the lake  ›";
+    watch.textContent = tr.watch + "  ›";
     watch.onclick = watchLake;
     el("copy").append(watch);
     if (help) {
       const settings = document.createElement("button");
       settings.className = "summary";
-      settings.textContent = "Settings  ›";
+      settings.textContent = tr.settings + "  ›";
       settings.onclick = openSettings;
       el("copy").append(settings);
     }
   }
   el("cancel").hidden = lost;
-  el("cancel").textContent = help ? "Got it" : "Cancel";
+  el("cancel").textContent = help ? tr.ok : tr.cancel;
   el("confirm").hidden = help;
-  el("confirm").textContent = lost ? "Play again" : "Restart";
+  el("confirm").textContent = lost ? tr.again : tr.restart;
   dialog.returnValue = "";
   dialog.showModal();
 }
 function showShared(watched = false) {
   dialog.className = "sharedCard";
   dialog.returnValue = "";
-  el("title").textContent = incoming ? "Shared cascade" : "Replay unavailable";
+  el("title").textContent = incoming ? tr.shared : tr.noReplay;
   const copy = el("copy");
   copy.replaceChildren();
   if (incoming) {
     const summary = document.createElement("div");
     summary.className = "sharedScore";
-    summary.textContent = "+" + incoming.gain.toLocaleString("en-US");
+    summary.textContent = "+" + fmt(incoming.gain);
     const waves = document.createElement("div");
     waves.className = "sharedWaves";
     waves.textContent =
-      incoming.depth + (incoming.depth === 1 ? " wave" : " waves");
+      incoming.depth + (incoming.depth === 1 ? " " + tr.wave : " " + tr.waves);
     copy.append(waveStrip(incoming), summary, waves);
   }
   const note = document.createElement("p");
-  note.textContent = incoming
-    ? "This replay leaves your game and records untouched."
-    : "This link is incomplete or from a different version of Fuse. Your game is safe.";
+  note.textContent = incoming ? tr.safe : tr.badLink;
   copy.append(note);
   el("cancel").hidden = false;
-  el("cancel").textContent = "Open game";
+  el("cancel").textContent = tr.open;
   el("confirm").hidden = !incoming;
-  el("confirm").textContent = watched ? "Watch again" : "Watch cascade";
+  el("confirm").textContent = watched ? tr.rewatch : tr.watchCascade;
   el("confirm").setAttribute("value", "watch");
   dialog.showModal();
   if (incoming) el("confirm").focus();
@@ -318,19 +306,30 @@ function openSettings() {
   if (busy || shared) return;
   const fromHelp = dialog.open && dialog.className === "help";
   dialog.className = "settings";
-  el("title").textContent = "Settings";
   el("copy").replaceChildren(
     (el("options") as HTMLTemplateElement).content.cloneNode(true),
   );
+  const language = el("language") as HTMLSelectElement;
+  language.value = preference;
+  const labels: Array<() => void> = [];
+  language.onchange = () => {
+    applyLanguage(language.value);
+    display(game, aim, best);
+    updateHint();
+    refresh();
+    for (const show of labels) show();
+  };
+  translateLabels(dialog);
   const input = (id: string) => el(id) as HTMLInputElement;
   function slider(id: string, level: number, change: (level: number) => void) {
     const range = input(id);
     const output = range.previousElementSibling!;
     function show() {
-      const label = range.value === "0" ? "Muted" : range.value + "%";
+      const label = range.value === "0" ? tr.muted : range.value + "%";
       output.textContent = label;
       range.setAttribute("aria-valuetext", label);
     }
+    labels.push(show);
     range.value = String(level);
     show();
     range.oninput = () => {
@@ -354,11 +353,11 @@ function openSettings() {
     contrast = input("contrast"),
     ambient = input("ambient");
   function refresh() {
+    el("title").textContent = tr.settings;
+    el("confirm").textContent = fromHelp ? tr.back : tr.done;
     quiet.checked = motion.matches;
     quiet.disabled = motion.system;
-    el("motionNote").textContent = motion.system
-      ? "Enabled by your device"
-      : "Still lake and shorter effects";
+    el("motionNote").textContent = motion.system ? tr.system : tr.still;
     contrast.checked = strongSymbols();
     ambient.disabled = motion.matches;
     ambient.checked = lakeEnabled() && !motion.matches;
@@ -375,7 +374,6 @@ function openSettings() {
   );
   el("cancel").hidden = true;
   el("confirm").hidden = false;
-  el("confirm").textContent = fromHelp ? "Back" : "Done";
   el("confirm").setAttribute("value", fromHelp ? "help" : "done");
   dialog.returnValue = "";
   if (!dialog.open) dialog.showModal();
@@ -385,14 +383,14 @@ el("settings").onclick = openSettings;
 function showRecords() {
   if (busy) return;
   dialog.className = "records";
-  el("title").textContent = "Personal records";
+  el("title").textContent = tr.records;
   el("copy").replaceChildren(recordSheet(records, best));
   if (records.highlight) el("copy").append(copyControl(records.highlight));
   el("confirm").hidden = !records.highlight;
-  el("confirm").textContent = "Replay chain";
+  el("confirm").textContent = tr.replayChain;
   el("confirm").setAttribute("value", "replay");
   el("cancel").hidden = false;
-  el("cancel").textContent = "Back";
+  el("cancel").textContent = tr.back;
   dialog.returnValue = "";
   if (!dialog.open) dialog.showModal();
   else el("cancel").focus();
@@ -402,18 +400,16 @@ el("guide").onclick = () => {
   if (busy) return;
   dialog.className = "guide";
   el("confirm").setAttribute("value", "preview");
-  el("title").textContent = "Color chain";
-  el("copy").innerHTML =
-    "<p>Add up the matching blocks. On each drop, the first wave pays 2×, the next pays 3×, then 4× and so on.</p>";
+  el("title").textContent = tr.chain;
+  el("copy").innerHTML = "<p>" + tr.scoring + "</p>";
   el("copy").append(spectrum());
   const hint = document.createElement("p");
-  hint.textContent =
-    "Match three black blocks to draw the board into one spark. This preview keeps your game intact.";
+  hint.textContent = tr.eclipseNote;
   el("copy").append(hint);
   el("cancel").hidden = false;
-  el("cancel").textContent = "Back";
+  el("cancel").textContent = tr.back;
   el("confirm").hidden = false;
-  el("confirm").textContent = "Watch eclipse";
+  el("confirm").textContent = tr.watchEclipse;
   dialog.returnValue = "";
   dialog.showModal();
 };
@@ -430,8 +426,8 @@ async function demonstrate(clip?: Highlight) {
     : eclipseDemo();
   const marker = el("demo");
   marker.textContent = clip
-    ? "Replay · +" + clip.gain.toLocaleString("en-US")
-    : "Preview · Eclipse";
+    ? tr.replay + " · +" + fmt(clip.gain)
+    : tr.preview + " · " + tr.eclipse;
   marker.hidden = false;
   document.body.classList.add("watching");
   try {
@@ -443,8 +439,7 @@ async function demonstrate(clip?: Highlight) {
       best,
       clip ? "Replay" : "Preview",
     );
-    if (clip)
-      marker.textContent = "Replay · +" + clip.gain.toLocaleString("en-US");
+    if (clip) marker.textContent = tr.replay + " · +" + fmt(clip.gain);
     await pause(1200);
   } finally {
     if (!shared) {
@@ -472,13 +467,13 @@ async function resolveTurn(
     if (demo) {
       const gain = wave.merges.reduce((total, m) => total + m.gain, 0);
       el("demo").textContent =
-        mode +
+        (mode === "Replay" ? tr.replay : tr.preview) +
         " · " +
         (i + 1) +
         " / " +
         turn.waves.length +
         " · +" +
-        gain.toLocaleString("en-US");
+        fmt(gain);
     }
     const first = firsts[i];
     await fuse(
@@ -687,16 +682,8 @@ if (shared) {
   if (game.over) modal("over");
   save();
   if (storage.recovered && saved) {
-    if (storage.restoredCheckpoint)
-      warn(
-        "Game restored",
-        "Your latest save was unreadable. We restored the last available checkpoint on this device.",
-      );
-    else
-      warn(
-        "Game unavailable",
-        "Your saved board could not be read and no checkpoint was available. A new game has started.",
-      );
+    if (storage.restoredCheckpoint) warn(tr.restored, tr.restoredNote);
+    else warn(tr.unavailable, tr.unavailableNote);
   }
 }
 

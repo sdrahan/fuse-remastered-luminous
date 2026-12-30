@@ -12,20 +12,26 @@
   </head>
   <body>
     <div id="lake" aria-hidden="true"><canvas id="light"></canvas></div>
-    <button id="return" hidden aria-label="Return to game">
-      <span>Tap anywhere to return</span>
+    <button id="return" hidden data-label="returnGame">
+      <span data-text="tapReturn"></span>
     </button>
     <main>
       <h1>
         FUSE<span>LUMINOUS</span
         ><button
           id="watch"
-          aria-label="Watch the lake"
-          title="Watch the lake (L)"
+          data-label="watch"
+          title=""
+          data-suffix=" (L)"
         ></button>
       </h1>
       <nav>
-        <button id="music" aria-label="Music" title="Music · Stillwater">
+        <button
+          id="music"
+          data-label="music"
+          title=""
+          data-suffix=" · Stillwater"
+        >
           <svg viewBox="0 0 24 24">
             <path
               d="M9 17V6L20 3V14M9 17a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 14a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0"
@@ -33,64 +39,57 @@
             <path class="mute" d="M3 3l18 18" />
           </svg>
         </button>
-        <button id="sound" aria-label="Sound effects" title="Sound effects">
+        <button id="sound" data-label="sound" title="">
           <svg viewBox="0 0 24 24">
             <path d="M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12" />
             <path class="mute" d="M3 3l18 18" />
           </svg>
         </button>
-        <button id="help" aria-label="How to play" title="How to play">
+        <button id="help" data-label="help" title="">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9" />
             <path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.1" />
           </svg>
         </button>
-        <button id="settings" aria-label="Settings" title="Settings (S)">
+        <button id="settings" data-label="settings" title="" data-suffix=" (S)">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
             <circle cx="9" cy="7" r="3" />
             <circle cx="15" cy="17" r="3" />
           </svg>
         </button>
-        <button id="restart" aria-label="Restart" title="Restart">
+        <button id="restart" data-label="restart" title="">
           <svg viewBox="0 0 24 24">
             <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
           </svg>
         </button>
       </nav>
       <section id="scoreboard">
-        <div>Score<strong id="score">0</strong></div>
+        <div><span data-text="score"></span><strong id="score">0</strong></div>
         <div id="bestBox">
-          <button
-            id="records"
-            title="Personal records"
-            aria-label="Personal records"
-          ></button>
+          <button id="records" title="" data-label="records"></button>
           <svg viewBox="0 0 24 24">
             <path
               d="M6 4h12v5c0 9-12 9-12 0zM6 6H2q0 6 5 6m11-6h4q0 6-5 6m-5 4v4m-4 0h8"
             /></svg
-          >Best <span aria-hidden="true">›</span><strong id="best">0</strong>
+          ><span data-text="best"></span> <span aria-hidden="true">›</span
+          ><strong id="best">0</strong>
         </div>
       </section>
       <div id="nextbox">
-        Next
+        <span data-text="next"></span>
         <div id="next"></div>
       </div>
       <div id="progress">
-        <button
-          id="guide"
-          title="Explore the color chain"
-          aria-label="Explore the color chain"
-        ></button>
-        Color chain
+        <button id="guide" title="" data-label="guide"></button>
+        <span data-text="chain"></span>
         <div id="chain"></div>
       </div>
       <div
         id="play"
         tabindex="0"
         role="group"
-        aria-label="Fuse board, six columns by seven rows. Arrows move, rotate and drop. Press B to hear the board."
+        data-label="board"
         aria-describedby="aimText"
       >
         <span class="sr" id="aimText" aria-live="polite"></span>
@@ -102,21 +101,22 @@
           <div id="lesson" role="status" aria-atomic="true" hidden></div>
         </div>
       </div>
-      <div id="demo" hidden>Preview · Eclipse</div>
+      <div id="demo" hidden></div>
       <footer>
         <div>
-          <button data-action="ArrowLeft" aria-label="Move left">←</button
-          ><button data-action="ArrowRight" aria-label="Move right">→</button>
-          Move
+          <button data-action="ArrowLeft" data-label="left">←</button
+          ><button data-action="ArrowRight" data-label="right">→</button>
+          <span data-text="move"></span>
         </div>
         <div>
-          <button data-action="ArrowUp" aria-label="Rotate">
+          <button data-action="ArrowUp" data-label="rotate">
             <span>↑</span>
           </button>
-          Rotate
+          <span data-text="rotate"></span>
         </div>
         <div>
-          <button data-action="ArrowDown" aria-label="Drop">↓</button> Drop
+          <button data-action="ArrowDown" data-label="drop">↓</button>
+          <span data-text="drop"></span>
         </div>
       </footer>
     </main>
@@ -124,8 +124,7 @@
       <h2 id="title"></h2>
       <div id="copy"></div>
       <form method="dialog">
-        <button id="cancel">Cancel</button
-        ><button id="confirm" value="new">Restart</button>
+        <button id="cancel"></button><button id="confirm" value="new"></button>
       </form>
     </dialog>
     <dialog
@@ -139,29 +138,36 @@
     </dialog>
     <template id="options">
       <div class="volume">
-        <label for="musicLevel">Music</label><output for="musicLevel"></output>
+        <label data-text="music" for="musicLevel"></label
+        ><output for="musicLevel"></output>
         <input id="musicLevel" type="range" min="0" max="100" />
-        <label for="effectsLevel">Sound effects</label
+        <label data-text="sound" for="effectsLevel"></label
         ><output for="effectsLevel"></output>
         <input id="effectsLevel" type="range" min="0" max="100" />
       </div>
       <label class="choice"
         ><span
-          >High-contrast symbols<small
-            >Larger shapes and landing guides</small
-          ></span
+          ><span data-text="contrast"></span
+          ><small data-text="larger"></small></span
         ><input type="checkbox" id="contrast"
       /></label>
       <label class="choice"
         ><span
-          >Reduce motion<small id="motionNote"
-            >Still lake and shorter effects</small
-          ></span
+          ><span data-text="motion"></span><small id="motionNote"></small></span
         ><input type="checkbox" id="quiet"
       /></label>
       <label class="choice"
-        ><span>Animate the lake</span><input type="checkbox" id="ambient"
+        ><span><span data-text="lake"></span></span
+        ><input type="checkbox" id="ambient"
       /></label>
+      <label class="choice language"
+        ><span data-text="language"></span>
+        <select id="language">
+          <option value="auto" data-text="auto"></option>
+          <option value="en" lang="en">English</option>
+          <option value="de" lang="de">Deutsch</option>
+        </select>
+      </label>
     </template>
     <script type="module" src="/src/main.ts"></script>
   </body>

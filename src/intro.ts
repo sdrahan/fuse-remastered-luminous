@@ -1,3 +1,4 @@
+import en from "./locales/en.ts";
 import type { Wave } from "./engine.ts";
 
 // Only brand-new saves opt in. Each step belongs to a real turn, so
@@ -24,25 +25,29 @@ export function afterDrop(
 }
 
 export type Input = "mouse" | "touch" | "keyboard";
-export function hintFor(intro: Introduction | undefined, input: Input) {
+export function hintFor(
+  intro: Introduction | undefined,
+  input: Input,
+  tr = en,
+) {
   if (!intro || intro.step === "cascade") return;
   if (intro.step === "drop")
     return {
-      title: "Join 3 or more of one color",
+      title: tr.join,
       action: {
-        mouse: "Click or press ↓ to drop",
-        touch: "Slide to aim · swipe down to drop",
-        keyboard: "← → to aim · ↓ to drop",
+        mouse: tr.mouseDrop,
+        touch: tr.touchDrop,
+        keyboard: tr.keyDrop,
       }[input],
       count: 3,
     };
   if (intro.count !== 4 && intro.count !== 6) return;
   return {
-    title: intro.count + " coral blocks fused into orange",
+    title: intro.count + tr.joined,
     action: {
-      mouse: "Right-click or press ↑ to rotate",
-      touch: "Tap the board to rotate",
-      keyboard: "Press ↑ to rotate",
+      mouse: tr.mouseRotate,
+      touch: tr.touchRotate,
+      keyboard: tr.keyRotate,
     }[input],
     count: intro.count,
   };

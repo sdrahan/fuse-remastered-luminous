@@ -22,6 +22,10 @@ Open **Best** to see personal records and replay your longest chain. The replay 
 
 The first time you fuse a new color, the board and lake celebrate it. Select a discovered color under **Best** to hear its tone and see its base value. Discoveries stay in this browser’s local records. Replays and previews leave them untouched.
 
+## Language
+
+Settings → Language switches between Automatic, English and Deutsch without restarting a run. Automatic uses the first supported browser language and falls back to English. The choice stays on this device. Replay links use the viewer’s language.
+
 ## Share a cascade
 
 Choose **Copy replay link** at game over for the run’s highlight, or under **Best** for the all-time longest chain. Anyone with the link can watch that drop and replay it. **Open game** returns them to their own save. If automatic copying is unavailable, select the displayed link and copy it manually.
