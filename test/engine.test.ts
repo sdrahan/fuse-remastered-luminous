@@ -127,3 +127,15 @@ test("every weighted ticket for every unlocked prefix", () => {
     );
   }
 });
+
+import { eclipseDemo } from "../src/eclipse.ts";
+test("the eclipse preview reaches the black clear by ordinary play", () => {
+  const { game, turn } = eclipseDemo();
+  assert.deepEqual(
+    turn.waves.map((w) => w.merges.map((m) => m.group[0].tier)),
+    [[7], [8], [9], [10]],
+  );
+  assert.equal(turn.game.blocks.length, 1);
+  assert.equal(turn.game.unlocked, 1);
+  assert.equal(game.score, 0);
+});

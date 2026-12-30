@@ -17,3 +17,5 @@ Use Node 22.20+ and npm. Run `npm ci`, then `npm run dev`. For the production pr
 Run `npm test` for the standalone suite. With the trusted original checkout alongside this project, run `FUSE_SOURCE=../fuse npm test` to include a direct comparison with its board and scoring code.
 
 See [project notes](NOTES.md) for rule details and verification.
+
+Select the color chain to see scoring and watch an eclipse without affecting your run. The note toggles *Stillwater*, the original soundtrack. The speaker toggles game effects.

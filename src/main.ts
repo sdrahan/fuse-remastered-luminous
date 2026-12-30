@@ -1,3 +1,4 @@
+import { mix, wake, rotateCue, landingCue } from "./audio";
 import { gesture } from "./gesture";
 import "@fontsource-variable/outfit/index.css";
 import "./style.css";
@@ -10,9 +11,25 @@ import {
   type Game,
   type Aim,
 } from "./engine";
-import { display, el, fall, fuse, preview, spawn, stats } from "./view";
+import { eclipseDemo } from "./eclipse";
+import {
+  spectrum,
+  display,
+  el,
+  fall,
+  fuse,
+  preview,
+  spawn,
+  stats,
+} from "./view";
 
-type Session = { game: Game; best: number; aim: Aim; sound: boolean };
+type Session = {
+  game: Game;
+  best: number;
+  aim: Aim;
+  sound: boolean;
+  music?: boolean;
+};
 const key = "fuse.luminous.v1";
 const fresh = (intro = false) =>
   start(crypto.getRandomValues(new Uint32Array(1))[0], intro);
@@ -24,37 +41,22 @@ function load(): Session {
   } catch {}
   return { game: fresh(true), best: 0, aim: center, sound: true };
 }
-let { game, best, aim, sound } = load();
+let { game, best, aim, sound, music = sound } = load();
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify({ game, best, aim, sound }));
+    localStorage.setItem(
+      key,
+      JSON.stringify({ game, best, aim, sound, music }),
+    );
   } catch {
     /* Storage may be disabled. */
   }
 }
-let audio: AudioContext | undefined;
-function tone(hz: number, length = 0.12) {
-  if (!sound || !window.AudioContext) return;
-  try {
-    audio ??= new AudioContext();
-  } catch {
-    return;
-  }
-  if (audio.state === "suspended") void audio.resume();
-  const osc = audio.createOscillator(),
-    gain = audio.createGain(),
-    now = audio.currentTime;
-  osc.frequency.value = hz;
-  gain.gain.setValueAtTime(0, now);
-  gain.gain.linearRampToValueAtTime(0.065, now + 0.009);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
-  osc.connect(gain).connect(audio.destination);
-  osc.start();
-  osc.stop(now + length);
-}
 const dialog = document.querySelector("dialog")!;
 let busy = false;
 function modal(mode: "help" | "over" | "restart") {
+  dialog.className = "";
+  el("confirm").setAttribute("value", "new");
   const help = mode === "help",
     lost = mode === "over";
   el("title").textContent = help
@@ -63,7 +65,7 @@ function modal(mode: "help" | "over" | "restart") {
       ? "Game over"
       : "Restart game?";
   el("copy").innerHTML = help
-    ? "<p>Connect three or more blocks of one color along their sides. They fuse at the leftmost spot in the lowest matching row. Chain fusions for bigger scores.</p><p>Keep the stack inside the board. A black match clears everything down to one black block.</p><p><b>Mouse</b> · Aim, click to drop, right-click to rotate.</p><p><b>Keys</b> · ← → move, ↑ rotate, ↓ or Space drop.</p><p><b>Touch</b> · Slide sideways, tap to rotate, swipe down to drop.</p>"
+    ? "<p>Connect three or more blocks of one color along their sides. They fuse at the leftmost spot in the lowest matching row. Chain fusions for bigger scores.</p><p>Tap the color chain to see scores and watch an eclipse. Keep the stack inside the board. A black match clears everything down to one black block.</p><p><b>Mouse</b> · Aim, click to drop, right-click to rotate.</p><p><b>Keys</b> · ← → move, ↑ rotate, ↓ or Space drop.</p><p><b>Touch</b> · Slide sideways, tap to rotate, swipe down to drop.</p>"
     : lost
       ? "You scored " + game.score.toLocaleString("en-US") + " points."
       : "Your current run will end. Your best score will stay.";
@@ -78,6 +80,7 @@ dialog.oncancel = (e) => {
   if (game.over) e.preventDefault();
 };
 dialog.onclose = () => {
+  if (dialog.returnValue === "preview") void demonstrate();
   if (dialog.returnValue === "new") {
     game = fresh();
     aim = center;
@@ -91,29 +94,91 @@ el("help").onclick = () => {
 el("restart").onclick = () => {
   if (!busy) modal("restart");
 };
-el("sound").setAttribute("aria-pressed", String(sound));
-el("sound").onclick = () => {
-  sound = !sound;
+function syncAudio() {
+  el("music").setAttribute("aria-pressed", String(music));
   el("sound").setAttribute("aria-pressed", String(sound));
-  tone(660);
+  mix(music, sound);
+}
+syncAudio();
+el("music").onclick = () => {
+  music = !music;
+  syncAudio();
+  wake();
   save();
 };
+el("sound").onclick = () => {
+  sound = !sound;
+  syncAudio();
+  wake();
+  rotateCue();
+  save();
+};
+el("guide").onclick = () => {
+  if (busy) return;
+  dialog.className = "guide";
+  el("confirm").setAttribute("value", "preview");
+  el("title").textContent = "Color chain";
+  el("copy").innerHTML =
+    "<p>Add up the matching blocks. On each drop, the first wave pays 2×, the next pays 3×, then 4× and so on.</p>";
+  el("copy").append(spectrum());
+  const hint = document.createElement("p");
+  hint.textContent =
+    "Match three black blocks to draw the board into one spark. This preview keeps your game intact.";
+  el("copy").append(hint);
+  el("cancel").hidden = false;
+  el("cancel").textContent = "Back";
+  el("confirm").hidden = false;
+  el("confirm").textContent = "Watch eclipse";
+  dialog.returnValue = "";
+  dialog.showModal();
+};
+el("confirm").onclick = () => {
+  if (dialog.className === "guide") wake();
+};
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+async function demonstrate() {
+  busy = true;
+  const { game: example, turn } = eclipseDemo();
+  el("demo").hidden = false;
+  document.body.classList.add("watching");
+  try {
+    display(example, center, best);
+    await pause(900);
+    await resolveTurn(turn, example.unlocked, best, true);
+    await pause(1200);
+  } finally {
+    display(game, aim, best);
+    document.body.classList.remove("watching");
+    el("demo").hidden = true;
+    busy = false;
+  }
+}
 let mouseColumn: number | undefined;
+async function resolveTurn(
+  turn: ReturnType<typeof drop>,
+  unlocked: number,
+  prior: number,
+  demo = false,
+) {
+  await fall(turn.landed);
+  landingCue();
+  for (const [i, wave] of turn.waves.entries()) {
+    await fuse(wave, i + 1, unlocked);
+    unlocked = wave.unlocked;
+    stats(wave, demo ? prior : Math.max(prior, wave.score));
+    if (demo) await pause(360);
+  }
+}
 async function play() {
   busy = true;
-  tone(155, 0.23);
+  const unlocked = game.unlocked;
   const turn = drop(game, aim);
   game = turn.game;
   const prior = best;
   best = Math.max(best, game.score);
   aim = center;
   save();
-  await fall(turn.landed);
-  for (const [i, wave] of turn.waves.entries()) {
-    tone(440 * 2 ** (Math.min(i, 6) / 4), 0.48);
-    await fuse(wave, i + 1);
-    stats(wave, Math.max(prior, wave.score));
-  }
+  await resolveTurn(turn, unlocked, prior);
   if (game.over) modal("over");
   else {
     if (mouseColumn !== undefined) aim = move(center, mouseColumn - 1);
@@ -124,6 +189,7 @@ async function play() {
 }
 function action(key: string, x?: number) {
   if (busy || dialog.open || game.over) return;
+  if (key !== "aim") wake();
   const old = aim;
   if (key === "ArrowDown" || key === " ") {
     void play();
@@ -131,12 +197,17 @@ function action(key: string, x?: number) {
   }
   if (key === "ArrowUp") {
     aim = rotate(aim);
-    tone(390);
+    rotateCue();
   } else aim = move(aim, x ?? aim.x + (key === "ArrowLeft" ? -1 : 1));
   if (old.x === aim.x && old.rotation === aim.rotation) return;
   preview(game, aim, old);
   save();
 }
+// Pointer taps should not leave Space bound to a previously clicked control.
+document.addEventListener("click", (event) => {
+  if (event.detail && event.target instanceof Element)
+    event.target.closest("button")?.blur();
+});
 window.onkeydown = (e) => {
   if (
     dialog.open ||
@@ -179,6 +250,7 @@ field.onpointerdown = (e) => {
     }
   } else {
     mouseColumn = undefined;
+    wake();
     field.setPointerCapture(e.pointerId);
     touch = {
       id: e.pointerId,

@@ -1,9 +1,15 @@
 # Milestone 1 · Playable slice
 
 - TypeScript and Vite. The pure turn engine in src/engine.ts takes a seeded game and an aim. It returns landing cells, simultaneous merge waves and the settled game. src/main.ts saves that game before animating, so a reload mid-turn cannot double-score. The save includes the seed, unlocked tier, pair orientation, best and sound preference under fuse.luminous.v1.
-- src/view.ts uses CSS, inline SVG and Web Animations for resolution-independent pieces. The generated twilight illustration is compressed as public/dusk.webp. Outfit is bundled locally under the SIL OFL. Web Audio provides short effects. No runtime network services.
+- src/view.ts uses CSS, inline SVG and Web Animations for resolution-independent pieces. The generated twilight illustration is compressed as public/dusk.webp. Outfit is bundled locally under the SIL OFL. Web Audio provides short effects and loops the self-hosted soundtrack. No external runtime services.
 - The reference is src/gamefield.js in the original Fuse checkout. Search starts bottom row first, left to right. Flood fill can reach two overflow rows. All groups resolve before gravity. Check defeat only after the last cascade.
 - A black match takes the whole board, scores each constituent tier, leaves one black at the anchor and resets the generation ceiling to one. The queued pair survives. Saving the ceiling explicitly avoids the original reload bug that treated the leftover black as a tier-ten unlock.
 - ScoreCalculator increments the one-based wave depth a second time. The opening six reds award 120, verified on Coolmath Games. Floating gains show the actual award here. Multipliers continue linearly beyond 10 instead of returning NaN when the original lookup runs out.
 - The optional comparison ran 200 deterministic games (5,430 turns), comparing visible board, depth, score, loss and unlocks. It feeds identical pairs to both implementations. Separate fixtures cover weight boundaries, rotation, black and overflow.
 - Browser checks included keyboard and mouse play, reload, overflow, restart, phone-sized buttons, portrait and landscape layouts. Gesture interpretation is unit tested. Next playtest on physical iOS and Android devices, especially swipe thresholds, safe areas and audio interruptions. Offline installation and native packaging remain future work.
+
+## Milestone 2 · Stillwater and Eclipse
+
+- Stillwater is an original Sound instrumental trimmed to a 92.5-second loop. The MP3 loads on interaction. Music and effects have separate gains, pause in hidden tabs and inherit the old sound choice when migrating a save.
+- Each fusion plays a tier-specific glass tone. Discoveries and cascades light nearby cells. A black clear dims the landscape, gathers the board into one spark and restores the scene. Reduced motion skips the extended sequence.
+- Select the color chain to see base values and play a four-wave eclipse demonstration. The fixture in src/eclipse.ts resolves through the ordinary engine. Only the view receives its temporary board. Test by rotating before playback, watching the preview, and reloading to confirm the same orientation and score.

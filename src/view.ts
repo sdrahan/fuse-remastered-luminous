@@ -1,3 +1,17 @@
+import { shine, eclipseCue } from "./audio";
+import { points } from "./engine";
+const colors = [
+  "Coral",
+  "Orange",
+  "Yellow",
+  "Lime",
+  "Teal",
+  "Sky",
+  "Indigo",
+  "Violet",
+  "Pink",
+  "Black",
+];
 import {
   active,
   landing,
@@ -170,6 +184,10 @@ export function spawn(game: Game, aim: Aim) {
   preview(game, aim);
 }
 export function preview(game: Game, aim: Aim, old?: Aim) {
+  if (aim.rotation % 2)
+    el("announcement")
+      .getAnimations()
+      .forEach((a) => a.cancel());
   clearPreview();
   const targets = landing(game, aim);
   for (const target of targets) {
@@ -243,11 +261,9 @@ export async function fall(targets: Block[]) {
 function burst(b: Block, gain: number, depth: number) {
   const label = document.createElement("div");
   label.className = "gain";
-  label.textContent =
-    (depth > 1 ? "Chain " + depth + "  " : "") +
-    "+" +
-    gain.toLocaleString("en-US");
-  label.style.left = ((b.x + 0.5) * 100) / 6 + "%";
+  label.textContent = "+" + gain.toLocaleString("en-US");
+  label.style.setProperty("--light", "#" + palette[b.tier - 1][0]);
+  label.style.left = (Math.min(5.2, Math.max(0.8, b.x + 0.5)) * 100) / 6 + "%";
   label.style.bottom = ((b.y + 0.65) * 100) / 7 + "%";
   board.append(label);
   void animate(
@@ -298,35 +314,71 @@ function burst(b: Block, gain: number, depth: number) {
     ).then(() => dot.remove());
   }
 }
-export async function fuse(wave: Wave, depth: number) {
+export async function fuse(wave: Wave, depth: number, previous: number) {
+  const black = wave.merges[0].group[0].tier === 10;
+  const unlock = wave.unlocked > previous;
+  if (black) eclipse(wave.merges[0].result);
+  if (depth > 1 || black)
+    announce(black ? "Eclipse" : "Chain " + depth, wave.merges[0].result.tier);
+
   await Promise.all(
     wave.merges.map(async ({ group, result, gain }) => {
       await Promise.all(
         group.map(async (b) => {
           const node = pieces.get(b.id)!;
+          const dx = result.x - b.x,
+            dy = b.y - result.y;
           await animate(
             node,
-            [
-              { filter: "brightness(1)" },
-              { filter: "brightness(1.7)", offset: 0.35 },
-              {
-                filter: "brightness(2)",
-                transform:
-                  "translate(" +
-                  (result.x - b.x) * cellPercent +
-                  "%," +
-                  (b.y - result.y) * cellPercent +
-                  "%) scale(.26)",
-              },
-            ],
-            260,
+            black
+              ? [
+                  { transform: "none" },
+                  {
+                    transform:
+                      "translate(" +
+                      -dy * 21 +
+                      "%," +
+                      dx * 21 +
+                      "%) scale(.8) rotate(25deg)",
+                    offset: 0.38,
+                  },
+                  {
+                    transform:
+                      "translate(" +
+                      dx * cellPercent +
+                      "%," +
+                      dy * cellPercent +
+                      "%) scale(0) rotate(110deg)",
+                  },
+                ]
+              : [
+                  { filter: "brightness(1)" },
+                  { filter: "brightness(1.7)", offset: 0.35 },
+                  {
+                    filter: "brightness(2)",
+                    transform:
+                      "translate(" +
+                      (result.x - b.x) * cellPercent +
+                      "%," +
+                      (b.y - result.y) * cellPercent +
+                      "%) scale(.26)",
+                  },
+                ],
+            black ? 850 : 260,
             "ease-in",
           );
           node.remove();
           pieces.delete(b.id);
         }),
       );
+      if (black && !reduced.matches)
+        await new Promise((resolve) => setTimeout(resolve, 240));
       const node = add(result);
+      const discovery = unlock && result.tier === wave.unlocked;
+      if (discovery || depth > 1) ripple(result);
+      if (discovery)
+        announce(colors[result.tier - 1] + " unlocked", result.tier);
+      shine(result.tier, result.x, depth, discovery);
       burst(result, gain, depth);
       await animate(
         node,
@@ -335,9 +387,106 @@ export async function fuse(wave: Wave, depth: number) {
           { scale: "1.18", offset: 0.65 },
           { scale: "1", filter: "brightness(1)" },
         ],
-        190,
+        black ? 540 : discovery ? 275 : 190,
       );
     }),
   );
   await fall(wave.settled);
+}
+
+export function spectrum() {
+  const list = document.createElement("div");
+  list.className = "spectrum";
+  palette.forEach((_, i) => {
+    const slot = document.createElement("div");
+    const icon = tile(i + 1);
+    icon.title = colors[i];
+    slot.append(
+      icon,
+      document.createTextNode(points[i].toLocaleString("en-US")),
+    );
+    list.append(slot);
+  });
+  return list;
+}
+
+// The scene darkens behind the board. Collapse the pieces separately so
+// the last spark stays legible, even with a completely full board.
+function eclipse(result: Block) {
+  eclipseCue();
+  if (reduced.matches) return;
+  const shade = document.createElement("div");
+  shade.className = "shadow";
+  document.body.prepend(shade);
+  const spark = document.createElement("i");
+  spark.className = "spark";
+  position(spark, result);
+  board.append(spark);
+  void animate(
+    shade,
+    [
+      { opacity: 0 },
+      { opacity: 0.96, offset: 0.34 },
+      { opacity: 0.96, offset: 0.61 },
+      { opacity: 0 },
+    ],
+    1970,
+  ).then(() => shade.remove());
+  void animate(
+    grid,
+    [
+      { opacity: 1 },
+      { opacity: 0, offset: 0.3 },
+      { opacity: 0, offset: 0.65 },
+      { opacity: 1 },
+    ],
+    1830,
+  );
+  void animate(
+    spark,
+    [
+      { scale: 0 },
+      { scale: 1.55, offset: 0.48 },
+      { scale: 0.26, offset: 0.66 },
+      { scale: 1.75, opacity: 1, offset: 0.82 },
+      { scale: 2.4, opacity: 0 },
+    ],
+    1590,
+  ).then(() => spark.remove());
+}
+function announce(text: string, tier: number) {
+  const notice = el("announcement");
+  notice.style.color = tier === 10 ? "#fff" : "#" + palette[tier - 1][0];
+  notice.textContent = text;
+  notice.getAnimations().forEach((a) => a.cancel());
+  if (reduced.matches) {
+    notice.style.opacity = "1";
+    setTimeout(() => (notice.style.opacity = "0"), 700);
+    return;
+  }
+  void animate(
+    notice,
+    [
+      { opacity: 0, translate: "0 5px" },
+      { opacity: 1, translate: "0 0", offset: 0.17 },
+      { opacity: 1, offset: 0.68 },
+      { opacity: 0, translate: "0 -6px" },
+    ],
+    950,
+  );
+}
+function ripple(b: Block) {
+  if (reduced.matches) return;
+  Array.from(grid.children).forEach((cell, i) => {
+    const distance = Math.hypot((i % 6) - b.x, 6 - Math.floor(i / 6) - b.y);
+    const tint = "#" + palette[b.tier - 1][0];
+    cell.animate(
+      [
+        { backgroundColor: tint + "00" },
+        { backgroundColor: tint + "40", offset: 0.2 },
+        { backgroundColor: tint + "00" },
+      ],
+      { duration: 450, delay: distance * 58 },
+    );
+  });
 }

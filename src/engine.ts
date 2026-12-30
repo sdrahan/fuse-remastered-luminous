@@ -13,7 +13,7 @@ export type Game = {
 export type Aim = { x: number; rotation: number };
 export const center: Aim = { x: 2, rotation: 0 };
 export const weights = [65, 55, 34, 21, 13, 8, 5, 3, 2, 1];
-const points = [10, 20, 30, 40, 50, 60, 70, 80, 300, 2500];
+export const points = [10, 20, 30, 40, 50, 60, 70, 80, 300, 2500];
 
 export function sample(max: number, unit: number) {
   let ticket = Math.floor(unit * weights.slice(0, max).reduce((a, b) => a + b));

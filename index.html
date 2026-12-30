@@ -2,10 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1"
-    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#111333" />
     <title>Fuse · Luminous</title>
     <link rel="icon" href="/spark.svg" />
@@ -14,10 +11,18 @@
     <main>
       <h1>FUSE<span>LUMINOUS</span></h1>
       <nav>
-        <button id="sound" aria-label="Sound" title="Sound">
+        <button id="music" aria-label="Music" title="Music · Stillwater">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M9 17V6L20 3V14M9 17a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 14a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0"
+            />
+            <path class="mute" d="M3 3l18 18" />
+          </svg>
+        </button>
+        <button id="sound" aria-label="Sound effects" title="Sound effects">
           <svg viewBox="0 0 24 24">
             <path d="M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12" />
-            <path id="mute" d="M3 3l18 18" />
+            <path class="mute" d="M3 3l18 18" />
           </svg>
         </button>
         <button id="help" aria-label="How to play" title="How to play">
@@ -47,15 +52,22 @@
         <div id="next"></div>
       </div>
       <div id="progress">
+        <button
+          id="guide"
+          title="Explore the color chain"
+          aria-label="Explore the color chain"
+        ></button>
         Color chain
         <div id="chain"></div>
       </div>
       <div id="play" aria-label="Fuse game board, six columns by seven rows">
         <div id="board">
+          <div id="announcement" role="status"></div>
           <div id="grid"></div>
           <div id="pieces"></div>
         </div>
       </div>
+      <div id="demo" hidden>Preview · Eclipse</div>
       <footer>
         <div>
           <button data-action="ArrowLeft" aria-label="Move left">←</button
