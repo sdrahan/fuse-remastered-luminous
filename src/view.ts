@@ -1,3 +1,4 @@
+import { illuminate } from "./landscape";
 import type { Records } from "./records";
 import { shine, eclipseCue } from "./audio";
 import { points } from "./engine";
@@ -319,6 +320,9 @@ function burst(b: Block, gain: number, depth: number) {
 export async function fuse(wave: Wave, depth: number, previous: number) {
   const black = wave.merges[0].group[0].tier === 10;
   const unlock = wave.unlocked > previous;
+  const brightest = wave.merges.reduce((a, b) =>
+    a.result.tier >= b.result.tier ? a : b,
+  ).result;
   if (black) eclipse(wave.merges[0].result);
   if (depth > 1 || black)
     announce(black ? "Eclipse" : "Chain " + depth, wave.merges[0].result.tier);
@@ -377,6 +381,8 @@ export async function fuse(wave: Wave, depth: number, previous: number) {
         await new Promise((resolve) => setTimeout(resolve, 240));
       const node = add(result);
       const discovery = unlock && result.tier === wave.unlocked;
+      if (result === brightest)
+        illuminate("#" + palette[result.tier - 1][0], depth, discovery, black);
       if (discovery || depth > 1) ripple(result);
       if (discovery)
         announce(colors[result.tier - 1] + " unlocked", result.tier);
@@ -419,7 +425,7 @@ function eclipse(result: Block) {
   if (reduced.matches) return;
   const shade = document.createElement("div");
   shade.className = "shadow";
-  document.body.prepend(shade);
+  document.getElementById("lake")!.after(shade);
   const spark = document.createElement("i");
   spark.className = "spark";
   position(spark, result);

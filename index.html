@@ -8,12 +8,22 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <meta name="apple-mobile-web-app-title" content="Fuse" />
-    <link rel="preload" href="/dusk.webp" as="image" />
     <link rel="icon" href="/spark.svg" />
   </head>
   <body>
+    <div id="lake" aria-hidden="true"><canvas id="light"></canvas></div>
+    <button id="return" hidden aria-label="Return to game">
+      <span>Tap anywhere to return</span>
+    </button>
     <main>
-      <h1>FUSE<span>LUMINOUS</span></h1>
+      <h1>
+        FUSE<span>LUMINOUS</span
+        ><button
+          id="watch"
+          aria-label="Watch the lake"
+          title="Watch the lake (L)"
+        ></button>
+      </h1>
       <nav>
         <button id="music" aria-label="Music" title="Music · Stillwater">
           <svg viewBox="0 0 24 24">

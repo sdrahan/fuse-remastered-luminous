@@ -25,3 +25,10 @@
 - After Vite, scripts/offline.mjs generates dist/sw.js with a content revision and integrity checks for each bundled asset. One batch installs the game, icons, fonts, landscape and music. Activation removes only older Fuse caches. Saves stay in localStorage. Online navigation prefers new HTML with a short timeout before using the cached copy.
 - Home-screen icon source is scripts/icon.svg. The checked-in PNGs were rendered at 180, 192 and 512 px with resvg. No new runtime or build dependency.
 - Browser check on an isolated preview port: wait for Ready offline, score a fusion and rotate. Stop the server, reload, replay, drop again, close and reopen. Repeat after changing the build and reconnecting. Verified on desktop and checked the Help layout at 320 × 568. Physical home-screen installation and standalone phone audio still need device testing.
+
+## Milestone 5 · Living landscape
+
+- src/landscape.ts anchors light to three paintings. The portrait and square WebPs were generated to match the wide scene. Keep the shoreline, moon and bank coordinates in sync when replacing artwork. The canvas limits resolution and frame rate, stops in hidden tabs and honors reduced motion. The optional switch uses fuse.luminous.motion.
+- Discoveries and cascades tint the sky and reflections using the highest resulting tier in each wave. Eclipse returns in cool green. The scenery has its own randomness. Watching the lake makes the board inert and leaves the run untouched.
+- Browser checks covered the opening fusion, eclipse preview, wide, square and phone layouts, the motion preference after reload and keyboard return. Check power use and smoothness on physical phones.
+- Keep web play local and tracking-free. Defer monetization and native work. Once we agree the web game is complete, prepare an iOS agent handoff covering engine parity fixtures, saves, touch, audio lifecycle, accessibility and device tests.

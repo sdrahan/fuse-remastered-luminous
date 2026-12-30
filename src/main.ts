@@ -1,3 +1,4 @@
+import { motionButton, setPanorama } from "./landscape";
 import { offlineInfo, prepareOffline } from "./offline";
 import {
   initialRecords,
@@ -75,6 +76,26 @@ function save() {
 }
 const dialog = document.querySelector("dialog")!;
 let busy = false;
+const back = el("return");
+const board = document.querySelector("main")!;
+function watchLake() {
+  if (busy) return;
+  wake();
+  if (dialog.open) dialog.close("lake");
+  board.inert = true;
+  back.hidden = false;
+  document.body.classList.add("panorama");
+  setPanorama(true);
+  back.focus();
+}
+el("watch").onclick = watchLake;
+back.onclick = () => {
+  back.hidden = true;
+  board.inert = false;
+  document.body.classList.remove("panorama");
+  setPanorama(false);
+  if (game.over) modal("over");
+};
 function modal(mode: "help" | "over" | "restart") {
   dialog.className = "";
   el("confirm").setAttribute("value", "new");
@@ -99,6 +120,14 @@ function modal(mode: "help" | "over" | "restart") {
     button.textContent = "View personal records  ›";
     button.onclick = showRecords;
     el("copy").append(button);
+  }
+  if (help || lost) {
+    const watch = document.createElement("button");
+    watch.className = "summary";
+    watch.textContent = "Watch the lake  ›";
+    watch.onclick = watchLake;
+    el("copy").append(watch);
+    if (help) el("copy").append(motionButton());
   }
   el("cancel").hidden = lost;
   el("cancel").textContent = help ? "Got it" : "Cancel";
@@ -294,6 +323,17 @@ document.addEventListener("click", (event) => {
     event.target.closest("button")?.blur();
 });
 window.onkeydown = (e) => {
+  const lakeKey =
+    e.key.toLowerCase() === "l" && !e.ctrlKey && !e.metaKey && !e.altKey;
+  if (!back.hidden) {
+    if (lakeKey || e.key === "Escape") {
+      e.preventDefault();
+      if (!e.repeat) back.click();
+    }
+    return;
+  }
+  if (lakeKey && !dialog.open && !e.repeat) watchLake();
+
   if (
     dialog.open ||
     e.altKey ||

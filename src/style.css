@@ -13,9 +13,6 @@
 body {
   overflow: hidden;
   margin: 0;
-  background:
-    linear-gradient(#0b092119, #110d3855),
-    url(/dusk.webp) center/100% 100% no-repeat;
   height: 100dvh;
   display: grid;
   place-items: center;
@@ -396,11 +393,6 @@ form button:last-child {
   (max-width: 740px) and (orientation: portrait) {
   :root {
     --s: min(14.55vw, 6.65dvh, 82px);
-  }
-  body {
-    background-size:
-      cover,
-      auto 100%;
   }
   main {
     height: 14.5em;
@@ -916,4 +908,82 @@ dialog.help {
   .availability {
     margin-top: 10px;
   }
+}
+
+#lake,
+#light,
+#lake:after,
+#watch,
+#return {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#lake {
+  pointer-events: none;
+  background: center/100% 100% no-repeat;
+}
+#lake[data-format="wide"] {
+  background-image: url(/dusk.webp);
+}
+#lake[data-format="square"] {
+  background-image: url(/dusk-square.webp);
+}
+#lake[data-format="tall"] {
+  background-image: url(/dusk-portrait.webp);
+}
+#lake:after {
+  content: "";
+  background: linear-gradient(#0b092119, #110d3855);
+}
+#watch,
+#return {
+  border: 0;
+  background: none;
+  scale: 1;
+}
+#return {
+  z-index: 10;
+  outline: none;
+  align-items: end;
+  padding-bottom: max(6dvh, env(safe-area-inset-bottom));
+}
+#return span {
+  background: #121132aa;
+  padding: 0.65em 1.2em;
+  border-radius: 2em;
+  font-size: 14px;
+}
+.panorama main,
+.panorama #lake:after {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main,
+  #lake:after {
+    transition: opacity 0.55s;
+  }
+  #return span {
+    animation: hideHint 1.4s 2.8s both;
+  }
+  @keyframes hideHint {
+    to {
+      opacity: 0;
+    }
+  }
+}
+.help .summary {
+  display: inline-flex;
+  justify-content: center;
+  width: 50%;
+  min-height: 40px;
+  font-size: 0.92em;
+  margin-top: 8px;
+  border-radius: 12px;
+}
+.help .summary:disabled {
+  opacity: 0.7;
+  cursor: default;
 }
