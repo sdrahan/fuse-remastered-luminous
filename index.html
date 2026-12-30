@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1"
+    />
+    <meta name="theme-color" content="#111333" />
+    <title>Fuse · Luminous</title>
+    <link rel="icon" href="/spark.svg" />
+  </head>
+  <body>
+    <main>
+      <h1>FUSE<span>LUMINOUS</span></h1>
+      <nav>
+        <button id="sound" aria-label="Sound" title="Sound">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12" />
+            <path id="mute" d="M3 3l18 18" />
+          </svg>
+        </button>
+        <button id="help" aria-label="How to play" title="How to play">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.1" />
+          </svg>
+        </button>
+        <button id="restart" aria-label="Restart" title="Restart">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+          </svg>
+        </button>
+      </nav>
+      <section id="scoreboard">
+        <div>Score<strong id="score">0</strong></div>
+        <div>
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M6 4h12v5c0 9-12 9-12 0zM6 6H2q0 6 5 6m11-6h4q0 6-5 6m-5 4v4m-4 0h8"
+            /></svg
+          >Best<strong id="best">0</strong>
+        </div>
+      </section>
+      <div id="nextbox">
+        Next
+        <div id="next"></div>
+      </div>
+      <div id="progress">
+        Color chain
+        <div id="chain"></div>
+      </div>
+      <div id="play" aria-label="Fuse game board, six columns by seven rows">
+        <div id="board">
+          <div id="grid"></div>
+          <div id="pieces"></div>
+        </div>
+      </div>
+      <footer>
+        <div>
+          <button data-action="ArrowLeft" aria-label="Move left">←</button
+          ><button data-action="ArrowRight" aria-label="Move right">→</button>
+          Move
+        </div>
+        <div>
+          <button data-action="ArrowUp" aria-label="Rotate">
+            <span>↑</span>
+          </button>
+          Rotate
+        </div>
+        <div>
+          <button data-action="ArrowDown" aria-label="Drop">↓</button> Drop
+        </div>
+      </footer>
+    </main>
+    <dialog aria-labelledby="title">
+      <h2 id="title"></h2>
+      <div id="copy"></div>
+      <form method="dialog">
+        <button id="cancel">Cancel</button
+        ><button id="confirm" value="new">Restart</button>
+      </form>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

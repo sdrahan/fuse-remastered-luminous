@@ -1,0 +1,343 @@
+import {
+  active,
+  landing,
+  type Aim,
+  type Game,
+  type Block,
+  type Wave,
+} from "./engine";
+export const el = (id: string) => document.getElementById(id)!;
+const board = el("pieces"),
+  grid = el("grid");
+for (let i = 0; i < 42; i++) grid.append(document.createElement("i"));
+// Tiles span 15.5% of the six-column board. Transforms use tile-relative percentages.
+const cellPercent = 100 / (6 * 0.155);
+const palette = [
+  [
+    "ff8794",
+    "ff3859",
+    "ce1753",
+    "M20 2Q22 18 38 20Q22 22 20 38Q18 22 2 20Q18 18 20 2",
+  ],
+  [
+    "ffce75",
+    "ff842e",
+    "e14c23",
+    "M20 3L35 20 20 37 5 20Z M20 14L15 20 20 26 25 20Z",
+  ],
+  [
+    "fff58a",
+    "ffc92d",
+    "f39413",
+    "M20 4a16 16 0 1 0 .1 0 M20 12a8 8 0 1 0 .1 0",
+  ],
+  ["c8ff90", "77d540", "35a957", "M20 4L37 34H3Z"],
+  ["7affea", "17c9ac", "00899d", "M15 4H25V15H36V25H25V36H15V25H4V15H15Z"],
+  [
+    "87edff",
+    "28b6ff",
+    "186ada",
+    "M3 16L20 4 37 16V24L20 12 3 24ZM3 29L20 17 37 29V37L20 25 3 37Z",
+  ],
+  [
+    "9d9cff",
+    "5357ef",
+    "3b24bd",
+    "M20 2L36 11V29L20 38 4 29V11Z M20 11L12 16V24L20 29 28 24V16Z",
+  ],
+  ["dea1ff", "ab4cec", "7021cc", "M27 4A17 17 0 1 0 36 27A16 16 0 0 1 27 4"],
+  [
+    "ff9ada",
+    "fa3d9b",
+    "c31987",
+    "M20 1L25 14 39 15 28 24 32 38 20 30 8 38 12 24 1 15 15 14Z",
+  ],
+  [
+    "50496a",
+    "161226",
+    "060516",
+    "M20 3a17 17 0 1 0 .1 0 M20 6a14 14 0 1 0 .1 0 M20 12L22 18 28 20 22 22 20 28 18 22 12 20 18 18Z",
+  ],
+];
+function tile(tier: number) {
+  const node = document.createElement("div");
+  node.className = "tile";
+  const [light, base, dark, path] = palette[tier - 1];
+  node.style.cssText =
+    "--light:#" +
+    light +
+    ";--dark:#" +
+    dark +
+    ";--base:#" +
+    base +
+    ";--halo:#" +
+    base +
+    "50";
+  node.innerHTML =
+    '<svg viewBox="0 0 40 40"><path fill-rule="evenodd" d="' +
+    path +
+    '"/></svg>';
+  return node;
+}
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const duration = (ms: number) => (reduced.matches ? 1 : ms);
+function animate(
+  node: HTMLElement,
+  frames: Keyframe[],
+  ms: number,
+  easing = "ease-out",
+) {
+  return node
+    .animate(frames, { duration: duration(ms), easing })
+    .finished.catch(() => {});
+}
+function position(node: HTMLElement, b: Block) {
+  node.style.left = (b.x * 100) / 6 + "%";
+  node.style.bottom = (b.y * 100) / 7 + "%";
+}
+const pieces = new Map<number, HTMLElement>();
+function add(b: Block, kind = "piece") {
+  const node = tile(b.tier);
+  node.className += " " + kind;
+  position(node, b);
+  board.append(node);
+  if (kind !== "ghost") pieces.set(b.id, node);
+  return node;
+}
+function clearPreview() {
+  board.querySelectorAll(".ghost").forEach((n) => n.remove());
+  for (const c of grid.children) c.className = "";
+}
+export function display(game: Game, aim: Aim, best: number) {
+  pieces.clear();
+  board.replaceChildren();
+  clearPreview();
+  game.blocks.forEach((b) => add(b));
+  stats(game, best);
+  if (!game.over) spawn(game, aim);
+}
+export function stats(game: Pick<Game, "score" | "unlocked">, best: number) {
+  el("scoreboard").classList.toggle("long", best >= 100000);
+  if (
+    game.score &&
+    el("score").textContent !== game.score.toLocaleString("en-US")
+  ) {
+    void animate(
+      el("score"),
+      [
+        { filter: "brightness(1.7)", translate: "0 -4px" },
+        { filter: "none", translate: "none" },
+      ],
+      330,
+    );
+  }
+  el("score").textContent = game.score.toLocaleString("en-US");
+  el("best").textContent = best.toLocaleString("en-US");
+  const chain = el("chain");
+  const old = chain.querySelectorAll(".tile:not(.locked)").length;
+  if (old === game.unlocked) return;
+  chain.setAttribute("aria-label", game.unlocked + " of 10 colors unlocked");
+  chain.replaceChildren(
+    ...palette.map((_, i) => {
+      const node = tile(i + 1);
+      if (i >= game.unlocked) {
+        node.classList.add("locked");
+        node.replaceChildren();
+      } else if (i >= old)
+        void animate(
+          node,
+          [{ scale: ".3" }, { scale: "1.24" }, { scale: "1" }],
+          430,
+        );
+      return node;
+    }),
+  );
+}
+export function spawn(game: Game, aim: Aim) {
+  el("next").replaceChildren(...game.next.map(tile));
+  for (const b of active(game, aim)) {
+    const node = add(b, "piece active");
+    void animate(
+      node,
+      [
+        { scale: ".35", opacity: 0 },
+        { scale: "1.06" },
+        { scale: "1", opacity: 1 },
+      ],
+      235,
+    );
+  }
+  preview(game, aim);
+}
+export function preview(game: Game, aim: Aim, old?: Aim) {
+  clearPreview();
+  const targets = landing(game, aim);
+  for (const target of targets) {
+    if (target.y < 7) add(target, "ghost");
+    for (let row = 0; row < 7 - target.y; row++)
+      grid.children[row * 6 + target.x].className = "lane";
+  }
+  const previous = old && active(game, old);
+  active(game, aim).forEach((b, i) => {
+    const node = pieces.get(b.id)!;
+    node.classList.toggle(
+      "warning",
+      targets.some((t) => t.id === b.id && t.y >= 7),
+    );
+    if (!previous) return;
+    const from = previous[i];
+    node.getAnimations().forEach((a) => a.cancel());
+    position(node, b);
+    const x = (from.x - b.x) * cellPercent,
+      y = (b.y - from.y) * cellPercent;
+    const turning = old?.rotation !== aim.rotation;
+    const frames: Keyframe[] = [
+      { transform: "translate(" + x + "%," + y + "%)" },
+    ];
+    if (turning)
+      frames.push({
+        transform:
+          "translate(" +
+          (x / 2 - y * 0.22) +
+          "%," +
+          (y / 2 + x * 0.22) +
+          "%) scale(.91)",
+      });
+    frames.push({ transform: "none" });
+    void animate(node, frames, turning ? 165 : 115);
+  });
+}
+export async function fall(targets: Block[]) {
+  clearPreview();
+  await Promise.all(
+    targets.map(async (b) => {
+      const node = pieces.get(b.id)!;
+      const extra = node.classList.contains("active") ? 0.28 : 0;
+      node.className = "tile piece";
+      node.getAnimations().forEach((a) => a.cancel());
+      const distance =
+        Math.round((parseFloat(node.style.bottom) * 7) / 100) - b.y + extra;
+      position(node, b);
+      if (distance <= 0) return;
+      await animate(
+        node,
+        [
+          { transform: "translateY(" + -cellPercent * distance + "%)" },
+          { transform: "none" },
+        ],
+        95 + distance * 37,
+        "cubic-bezier(.36,0,.8,.41)",
+      );
+      void animate(
+        node,
+        [
+          { scale: "1" },
+          { scale: "1.06 .92", translate: "0 4%" },
+          { scale: "1" },
+        ],
+        135,
+      );
+    }),
+  );
+}
+function burst(b: Block, gain: number, depth: number) {
+  const label = document.createElement("div");
+  label.className = "gain";
+  label.textContent =
+    (depth > 1 ? "Chain " + depth + "  " : "") +
+    "+" +
+    gain.toLocaleString("en-US");
+  label.style.left = ((b.x + 0.5) * 100) / 6 + "%";
+  label.style.bottom = ((b.y + 0.65) * 100) / 7 + "%";
+  board.append(label);
+  void animate(
+    label,
+    [
+      { transform: "translate(-50%,0) scale(.6)" },
+      { transform: "translate(-50%,-70%)", opacity: 1, offset: 0.35 },
+      { transform: "translate(-50%,-160%)", opacity: 0 },
+    ],
+    800,
+  ).then(() => label.remove());
+  if (reduced.matches) return;
+  if (depth > 1 || b.tier === 10) {
+    const ring = document.createElement("i");
+    ring.className = "pulse";
+    ring.style.borderColor = "#" + palette[b.tier - 1][0];
+    position(ring, b);
+    board.append(ring);
+    void animate(
+      ring,
+      [{ scale: ".5" }, { scale: String(Math.min(6, depth + 1)), opacity: 0 }],
+      560,
+    ).then(() => ring.remove());
+  }
+  for (let i = 0; i < 12; i++) {
+    const dot = document.createElement("i");
+    dot.className = "dust";
+    dot.style.setProperty("--light", "#" + palette[b.tier - 1][0]);
+    position(dot, { ...b, x: b.x + 0.46, y: b.y + 0.46 });
+    board.append(dot);
+    const angle = i * 2.4,
+      r = 0.65 + (i % 5) * 0.19;
+    void animate(
+      dot,
+      [
+        { transform: "none" },
+        {
+          transform:
+            "translate(" +
+            r * Math.cos(angle) +
+            "em," +
+            r * Math.sin(angle) +
+            "em) scale(.1)",
+          opacity: 0,
+        },
+      ],
+      460 + i * 14,
+    ).then(() => dot.remove());
+  }
+}
+export async function fuse(wave: Wave, depth: number) {
+  await Promise.all(
+    wave.merges.map(async ({ group, result, gain }) => {
+      await Promise.all(
+        group.map(async (b) => {
+          const node = pieces.get(b.id)!;
+          await animate(
+            node,
+            [
+              { filter: "brightness(1)" },
+              { filter: "brightness(1.7)", offset: 0.35 },
+              {
+                filter: "brightness(2)",
+                transform:
+                  "translate(" +
+                  (result.x - b.x) * cellPercent +
+                  "%," +
+                  (b.y - result.y) * cellPercent +
+                  "%) scale(.26)",
+              },
+            ],
+            260,
+            "ease-in",
+          );
+          node.remove();
+          pieces.delete(b.id);
+        }),
+      );
+      const node = add(result);
+      burst(result, gain, depth);
+      await animate(
+        node,
+        [
+          { scale: ".3", filter: "brightness(2)" },
+          { scale: "1.18", offset: 0.65 },
+          { scale: "1", filter: "brightness(1)" },
+        ],
+        190,
+      );
+    }),
+  );
+  await fall(wave.settled);
+}
