@@ -19,3 +19,5 @@ Run `npm test` for the standalone suite. With the trusted original checkout alon
 See [project notes](NOTES.md) for rule details and verification.
 
 Select the color chain to see scoring and watch an eclipse without affecting your run. The note toggles *Stillwater*, the original soundtrack. The speaker toggles game effects.
+
+Open **Best** to see personal records and replay your longest chain. The replay shows each wave’s points, then returns to your board. Records stay on this browser across restarts.

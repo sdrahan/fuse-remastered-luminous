@@ -13,3 +13,9 @@
 - Stillwater is an original Sound instrumental trimmed to a 92.5-second loop. The MP3 loads on interaction. Music and effects have separate gains, pause in hidden tabs and inherit the old sound choice when migrating a save.
 - Each fusion plays a tier-specific glass tone. Discoveries and cascades light nearby cells. A black clear dims the landscape, gathers the board into one spark and restores the scene. Reduced motion skips the extended sequence.
 - Select the color chain to see base values and play a four-wave eclipse demonstration. The fixture in src/eclipse.ts resolves through the ordinary engine. Only the view receives its temporary board. Test by rotating before playback, watching the preview, and reloading to confirm the same orientation and score.
+
+## Milestone 3 · Personal records
+
+- src/records.ts tracks best drop, fusion and eclipse counts, highest tier reached, and one replay per browser origin. Earlier saves supply best score and known colors. Counters start with this update.
+- A chain is ranked by wave count, then total points. Simultaneous groups count separately as fusions. Only live drops advance records. The replay stores a single pre-drop game and aim and runs the same engine as live play. Rule changes in future versions may require replay migration.
+- Verified reload, rotation restoration, game over, replay and restart in an isolated browser save. A two-wave replay awarded 60 and 300 in sequence, restored the run and left counters unchanged.

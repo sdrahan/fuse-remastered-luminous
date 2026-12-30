@@ -1,0 +1,98 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { center, drop, start, rotate } from "../src/engine.ts";
+import { initialRecords, recordTurn } from "../src/records.ts";
+import { eclipseDemo } from "../src/eclipse.ts";
+
+test("older runs retain known progress without inventing play history", () => {
+  const game = start(42);
+  game.unlocked = 5;
+  game.score = 3230;
+  assert.deepEqual(initialRecords(game), {
+    highest: 5,
+    fusions: 0,
+    eclipses: 0,
+    bestDrop: 0,
+  });
+  const { turn } = eclipseDemo();
+  assert.equal(initialRecords(turn.game).highest, 10);
+});
+test("non-scoring moves and replays leave records alone", () => {
+  const game = start(42);
+  const initial = initialRecords(game);
+  assert.equal(recordTurn(initial, game, center, drop(game, center)), initial);
+  const before = start(42, true);
+  const aim = rotate(center);
+  const turn = drop(before, aim);
+  const records = recordTurn(initial, before, aim, turn);
+  const saved = JSON.stringify(records);
+  const clip = JSON.parse(saved).highlight;
+  assert.deepEqual(drop(clip.before, clip.aim), turn);
+  assert.equal(JSON.stringify(records), saved);
+  assert.equal(records.fusions, 1);
+  assert.equal(records.highest, 2);
+});
+test("simultaneous groups are two fusions in one wave, with points relative to the starting score", () => {
+  const game = start(42);
+  game.blocks = [1, 1, 2, 2].map((tier, id) => ({
+    tier,
+    id,
+    x: 2 + Math.floor(id / 2),
+    y: id % 2,
+  }));
+  game.serial = 4;
+  game.score = 2000;
+  game.pair = [1, 2];
+  game.unlocked = 2;
+  const result = recordTurn(
+    initialRecords(game),
+    game,
+    center,
+    drop(game, center),
+  );
+  assert.equal(result.fusions, 2);
+  assert.equal(result.bestDrop, 180);
+  assert.equal(result.highlight?.depth, 1);
+  assert.equal(result.highlight?.gain, 180);
+});
+test("a higher-scoring tie wins, then a deeper chain takes priority even after a restart", () => {
+  const before = start(1, true);
+  const aim = rotate(center);
+  const a = recordTurn(initialRecords(before), before, aim, drop(before, aim));
+  const b = recordTurn(a, before, center, drop(before, center));
+  assert.equal(b.highlight?.gain, 120);
+  assert.equal(b.highlight?.aim, center);
+  const { game, turn } = eclipseDemo();
+  const c = recordTurn(b, game, center, turn);
+  assert.equal(c.eclipses, 1);
+  assert.equal(c.highest, 10);
+  assert.equal(c.highlight?.depth, 4);
+  assert.equal(c.fusions, 6);
+  const d = recordTurn(c, before, center, drop(before, center));
+  assert.equal(d.highlight, c.highlight);
+  assert.equal(d.highest, 10);
+  assert.equal(d.bestDrop, turn.game.score);
+});
+
+test("a lucrative single wave can set best drop without replacing a longer replay", () => {
+  const { game, turn } = eclipseDemo();
+  const previous = recordTurn(initialRecords(game), game, center, turn);
+  const single = start(10);
+  single.unlocked = 10;
+  single.pair = [10, 1];
+  for (let x = 0; x < 6; x++) {
+    const height = x === 2 ? 2 : 6;
+    for (let y = 0; y < height; y++)
+      single.blocks.push({
+        x,
+        y,
+        id: single.serial++,
+        tier: x === 2 ? 10 : (x + y) % 2 ? 9 : 10,
+      });
+  }
+  const dropResult = drop(single, center);
+  assert.equal(dropResult.waves.length, 1);
+  const next = recordTurn(previous, single, center, dropResult);
+  assert.ok(next.bestDrop > previous.bestDrop);
+  assert.equal(next.highlight, previous.highlight);
+});

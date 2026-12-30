@@ -39,12 +39,17 @@
       </nav>
       <section id="scoreboard">
         <div>Score<strong id="score">0</strong></div>
-        <div>
+        <div id="bestBox">
+          <button
+            id="records"
+            title="Personal records"
+            aria-label="Personal records"
+          ></button>
           <svg viewBox="0 0 24 24">
             <path
               d="M6 4h12v5c0 9-12 9-12 0zM6 6H2q0 6 5 6m11-6h4q0 6-5 6m-5 4v4m-4 0h8"
             /></svg
-          >Best<strong id="best">0</strong>
+          >Best <span aria-hidden="true">›</span><strong id="best">0</strong>
         </div>
       </section>
       <div id="nextbox">

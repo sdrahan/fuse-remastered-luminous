@@ -1,0 +1,52 @@
+import { drop, type Game, type Aim } from "./engine.ts";
+
+export type Highlight = {
+  before: Game;
+  aim: Aim;
+  depth: number;
+  gain: number;
+};
+export type Records = {
+  highest: number;
+  fusions: number;
+  eclipses: number;
+  bestDrop: number;
+  highlight?: Highlight;
+};
+
+// Older saves know the current tier but have no turn history. A surviving
+// black block also proves the whole spectrum was reached before a reset.
+export function initialRecords(game: Game): Records {
+  return {
+    highest: Math.max(game.unlocked, ...game.blocks.map((b) => b.tier)),
+    fusions: 0,
+    eclipses: 0,
+    bestDrop: 0,
+  };
+}
+
+// Only live drops call this function. Keep one immutable pre-drop position,
+// not a growing history of boards or an animation timeline.
+export function recordTurn(
+  records: Records,
+  before: Game,
+  aim: Aim,
+  turn: ReturnType<typeof drop>,
+): Records {
+  const depth = turn.waves.length;
+  if (!depth) return records;
+  const gain = turn.game.score - before.score;
+  const next = { ...records, bestDrop: Math.max(gain, records.bestDrop) };
+  for (const wave of turn.waves) {
+    for (const { group, result } of wave.merges) {
+      next.fusions++;
+      next.highest = Math.max(next.highest, result.tier);
+      if (group[0].tier === 10) next.eclipses++;
+    }
+  }
+  const old = records.highlight;
+  if (!old || depth > old.depth || (depth === old.depth && gain > old.gain)) {
+    next.highlight = { before, aim, depth, gain };
+  }
+  return next;
+}

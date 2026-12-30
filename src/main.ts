@@ -1,3 +1,9 @@
+import {
+  initialRecords,
+  recordTurn,
+  type Records,
+  type Highlight,
+} from "./records";
 import { mix, wake, rotateCue, landingCue } from "./audio";
 import { gesture } from "./gesture";
 import "@fontsource-variable/outfit/index.css";
@@ -14,6 +20,8 @@ import {
 import { eclipseDemo } from "./eclipse";
 import {
   spectrum,
+  recordSheet,
+  celebrateBest,
   display,
   el,
   fall,
@@ -29,6 +37,7 @@ type Session = {
   aim: Aim;
   sound: boolean;
   music?: boolean;
+  records?: Records;
 };
 const key = "fuse.luminous.v1";
 const fresh = (intro = false) =>
@@ -41,12 +50,20 @@ function load(): Session {
   } catch {}
   return { game: fresh(true), best: 0, aim: center, sound: true };
 }
-let { game, best, aim, sound, music = sound } = load();
+let {
+  game,
+  best,
+  aim,
+  sound,
+  music = sound,
+  records = initialRecords(game),
+} = load();
+let surpassedBest = game.score > 0 && game.score === best;
 function save() {
   try {
     localStorage.setItem(
       key,
-      JSON.stringify({ game, best, aim, sound, music }),
+      JSON.stringify({ game, best, aim, sound, music, records }),
     );
   } catch {
     /* Storage may be disabled. */
@@ -65,10 +82,17 @@ function modal(mode: "help" | "over" | "restart") {
       ? "Game over"
       : "Restart game?";
   el("copy").innerHTML = help
-    ? "<p>Connect three or more blocks of one color along their sides. They fuse at the leftmost spot in the lowest matching row. Chain fusions for bigger scores.</p><p>Tap the color chain to see scores and watch an eclipse. Keep the stack inside the board. A black match clears everything down to one black block.</p><p><b>Mouse</b> · Aim, click to drop, right-click to rotate.</p><p><b>Keys</b> · ← → move, ↑ rotate, ↓ or Space drop.</p><p><b>Touch</b> · Slide sideways, tap to rotate, swipe down to drop.</p>"
+    ? "<p>Connect three or more blocks of one color along their sides. They fuse at the leftmost spot in the lowest matching row. Chain fusions for bigger scores.</p><p>Tap Best to replay your longest chain. Tap the color chain for scoring and an eclipse preview. Keep the stack inside the board. A black match clears everything down to one black block.</p><p><b>Mouse</b> · Aim, click to drop, right-click to rotate.</p><p><b>Keys</b> · ← → move, ↑ rotate, ↓ or Space drop.</p><p><b>Touch</b> · Slide sideways, tap to rotate, swipe down to drop.</p>"
     : lost
       ? "You scored " + game.score.toLocaleString("en-US") + " points."
       : "Your current run will end. Your best score will stay.";
+  if (lost) {
+    const button = document.createElement("button");
+    button.className = "summary";
+    button.textContent = "View personal records  ›";
+    button.onclick = showRecords;
+    el("copy").append(button);
+  }
   el("cancel").hidden = lost;
   el("cancel").textContent = help ? "Got it" : "Cancel";
   el("confirm").hidden = help;
@@ -77,12 +101,21 @@ function modal(mode: "help" | "over" | "restart") {
   dialog.showModal();
 }
 dialog.oncancel = (e) => {
-  if (game.over) e.preventDefault();
+  if (game.over && dialog.className !== "records") e.preventDefault();
 };
 dialog.onclose = () => {
+  if (dialog.returnValue === "replay" && records.highlight) {
+    void demonstrate(records.highlight);
+    return;
+  }
+  if (game.over && dialog.className === "records") {
+    modal("over");
+    return;
+  }
   if (dialog.returnValue === "preview") void demonstrate();
   if (dialog.returnValue === "new") {
     game = fresh();
+    surpassedBest = false;
     aim = center;
     display(game, aim, best);
     save();
@@ -113,6 +146,21 @@ el("sound").onclick = () => {
   rotateCue();
   save();
 };
+function showRecords() {
+  if (busy) return;
+  dialog.className = "records";
+  el("title").textContent = "Personal records";
+  el("copy").replaceChildren(recordSheet(records, best));
+  el("confirm").hidden = !records.highlight;
+  el("confirm").textContent = "Replay chain";
+  el("confirm").setAttribute("value", "replay");
+  el("cancel").hidden = false;
+  el("cancel").textContent = "Back";
+  dialog.returnValue = "";
+  if (!dialog.open) dialog.showModal();
+  else el("cancel").focus();
+}
+el("records").onclick = showRecords;
 el("guide").onclick = () => {
   if (busy) return;
   dialog.className = "guide";
@@ -133,24 +181,38 @@ el("guide").onclick = () => {
   dialog.showModal();
 };
 el("confirm").onclick = () => {
-  if (dialog.className === "guide") wake();
+  if (dialog.className === "guide" || dialog.className === "records") wake();
 };
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-async function demonstrate() {
+async function demonstrate(clip?: Highlight) {
   busy = true;
-  const { game: example, turn } = eclipseDemo();
-  el("demo").hidden = false;
+  const { game: example, turn } = clip
+    ? { game: clip.before, turn: drop(clip.before, clip.aim) }
+    : eclipseDemo();
+  const marker = el("demo");
+  marker.textContent = clip
+    ? "Replay · +" + clip.gain.toLocaleString("en-US")
+    : "Preview · Eclipse";
+  marker.hidden = false;
   document.body.classList.add("watching");
   try {
-    display(example, center, best);
+    display(example, clip?.aim ?? center, best);
     await pause(900);
-    await resolveTurn(turn, example.unlocked, best, true);
+    await resolveTurn(
+      turn,
+      example.unlocked,
+      best,
+      clip ? "Replay" : "Preview",
+    );
+    if (clip)
+      marker.textContent = "Replay · +" + clip.gain.toLocaleString("en-US");
     await pause(1200);
   } finally {
     display(game, aim, best);
     document.body.classList.remove("watching");
     el("demo").hidden = true;
     busy = false;
+    if (game.over) modal("over");
   }
 }
 let mouseColumn: number | undefined;
@@ -158,11 +220,22 @@ async function resolveTurn(
   turn: ReturnType<typeof drop>,
   unlocked: number,
   prior: number,
-  demo = false,
+  demo?: "Replay" | "Preview",
 ) {
   await fall(turn.landed);
   landingCue();
   for (const [i, wave] of turn.waves.entries()) {
+    if (demo) {
+      const gain = wave.merges.reduce((total, m) => total + m.gain, 0);
+      el("demo").textContent =
+        demo +
+        " · " +
+        (i + 1) +
+        " / " +
+        turn.waves.length +
+        " · +" +
+        gain.toLocaleString("en-US");
+    }
     await fuse(wave, i + 1, unlocked);
     unlocked = wave.unlocked;
     stats(wave, demo ? prior : Math.max(prior, wave.score));
@@ -173,12 +246,17 @@ async function play() {
   busy = true;
   const unlocked = game.unlocked;
   const turn = drop(game, aim);
+  records = recordTurn(records, game, aim, turn);
   game = turn.game;
   const prior = best;
   best = Math.max(best, game.score);
   aim = center;
   save();
   await resolveTurn(turn, unlocked, prior);
+  if (!surpassedBest && best > prior) {
+    surpassedBest = true;
+    if (prior > 0) celebrateBest();
+  }
   if (game.over) modal("over");
   else {
     if (mouseColumn !== undefined) aim = move(center, mouseColumn - 1);
@@ -221,6 +299,8 @@ window.onkeydown = (e) => {
     return;
   e.preventDefault();
   if (e.repeat && !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  if (document.activeElement instanceof HTMLButtonElement)
+    document.activeElement.blur();
   mouseColumn = undefined;
   action(e.key);
 };

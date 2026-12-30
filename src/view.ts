@@ -1,3 +1,4 @@
+import type { Records } from "./records";
 import { shine, eclipseCue } from "./audio";
 import { points } from "./engine";
 const colors = [
@@ -96,7 +97,7 @@ function tile(tier: number) {
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const duration = (ms: number) => (reduced.matches ? 1 : ms);
 function animate(
-  node: HTMLElement,
+  node: Element,
   frames: Keyframe[],
   ms: number,
   easing = "ease-out",
@@ -129,6 +130,7 @@ export function display(game: Game, aim: Aim, best: number) {
   game.blocks.forEach((b) => add(b));
   stats(game, best);
   if (!game.over) spawn(game, aim);
+  else el("next").replaceChildren(...game.next.map(tile));
 }
 export function stats(game: Pick<Game, "score" | "unlocked">, best: number) {
   el("scoreboard").classList.toggle("long", best >= 100000);
@@ -489,4 +491,67 @@ function ripple(b: Block) {
       { duration: 450, delay: distance * 58 },
     );
   });
+}
+
+export function celebrateBest() {
+  if (reduced.matches) return;
+  const cup = el("bestBox").querySelector("svg")!;
+  void animate(
+    cup,
+    [
+      { scale: "1" },
+      { scale: "1.38", filter: "drop-shadow(0 0 8px #ffcf83)" },
+      { scale: "1" },
+    ],
+    900,
+  );
+  void animate(
+    el("best"),
+    [{ color: "#ffdd97", textShadow: "0 0 14px #ffa747" }, { color: "#fff" }],
+    1600,
+  );
+}
+
+export function recordSheet(records: Records, best: number) {
+  const sheet = document.createElement("div");
+  const fmt = (n: number) => Number(n).toLocaleString("en-US");
+  const { highest, highlight } = records;
+  sheet.innerHTML = `
+ <div class="recordHero"><span>Best score</span><b>${fmt(best)}</b></div>
+ <div class="figures">
+ <div>Best drop<b>${fmt(records.bestDrop)}</b></div>
+ <div>Fusions<b>${fmt(records.fusions)}</b></div>
+ <div>Eclipses<b>${fmt(records.eclipses)}</b></div>
+ </div>
+ <div class="recordLabel">Colors reached <span>${fmt(highest)} / 10</span></div>`;
+  const row = document.createElement("div");
+  row.className = "collection";
+  palette.forEach((_, i) => {
+    const slot = i < highest ? tile(i + 1) : document.createElement("div");
+    slot.title = i < highest ? colors[i] : "Undiscovered";
+    row.append(slot);
+  });
+  sheet.append(row);
+  const chain = document.createElement("div");
+  chain.className = "highlight";
+  const title = document.createElement("div");
+  title.className = "recordLabel";
+  title.textContent = "Longest chain";
+  chain.append(title);
+  if (highlight) {
+    const { depth, gain } = highlight;
+    const description = document.createElement("div");
+    description.className = "chainResult";
+    description.textContent = fmt(depth) + (depth === 1 ? " wave" : " waves");
+    const bonus = document.createElement("span");
+    bonus.textContent = "+" + fmt(gain);
+    description.append(bonus);
+    chain.append(description);
+  } else {
+    const hint = document.createElement("p");
+    hint.textContent = "Make a fusion to save your first replay here.";
+    chain.append(hint);
+  }
+  sheet.append(chain);
+  return sheet;
 }
