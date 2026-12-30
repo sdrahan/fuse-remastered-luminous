@@ -1,7 +1,7 @@
 import { illuminate } from "./landscape";
-import type { Records } from "./records";
+import type { Records, Run } from "./records";
 import { shine, eclipseCue } from "./audio";
-import { points } from "./engine";
+import { points, drop } from "./engine";
 const colors = [
   "Coral",
   "Orange",
@@ -516,6 +516,45 @@ export function celebrateBest() {
     [{ color: "#ffdd97", textShadow: "0 0 14px #ffa747" }, { color: "#fff" }],
     1600,
   );
+}
+
+export function runSheet(
+  run: Run,
+  score: number,
+  best: number,
+  replay: () => void,
+) {
+  const { highest, fusions, highlight, eclipses } = run.stats;
+  const fmt = (n: number) => Number(n).toLocaleString("en-US");
+  const record = score > run.previousBest && run.previousBest > 0;
+  const sheet = document.createElement("div");
+  sheet.innerHTML = `
+    <div class="recordHero"><span>${record ? "✦ New personal best ✦" : "Final score"}</span><b>${fmt(score)}</b></div>
+    <div class="figures">
+      <div>${record ? "Previous best" : "Best score"}<b>${fmt(record ? run.previousBest : best)}</b></div>
+      <div>${run.partial ? "Colors" : "Fusions"}<b>${run.partial ? fmt(highest) + " / 10" : fmt(fusions)}</b></div>
+      <div>${eclipses ? "Eclipses" : "Highest color"}<b>${eclipses ? fmt(eclipses) : colors[highest - 1]}</b></div>
+    </div>`;
+  if (highlight) {
+    const button = document.createElement("button");
+    button.className = "runReplay";
+    button.onclick = replay;
+    const { before, aim, depth, gain } = highlight;
+    const waves = drop(before, aim).waves;
+    const strip = document.createElement("span");
+    strip.className = "waveStrip";
+    // Show one gem per wave, using the same leading color as the aurora.
+    for (const wave of waves.slice(-5)) {
+      const tier = Math.max(...wave.merges.map((m) => m.result.tier));
+      const gem = tile(tier);
+      gem.title = colors[tier - 1];
+      strip.append(gem);
+    }
+    button.innerHTML = `<span>${depth === 1 ? "Replay fusion" : "Replay chain"}<small>${fmt(depth)} ${depth === 1 ? "wave" : "waves"} · +${fmt(gain)}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6"/></svg>`;
+    button.prepend(strip);
+    sheet.append(button);
+  }
+  return sheet;
 }
 
 export function recordSheet(records: Records, best: number) {

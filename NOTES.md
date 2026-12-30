@@ -32,3 +32,10 @@
 - Discoveries and cascades tint the sky and reflections using the highest resulting tier in each wave. Eclipse returns in cool green. The scenery has its own randomness. Watching the lake makes the board inert and leaves the run untouched.
 - Browser checks covered the opening fusion, eclipse preview, wide, square and phone layouts, the motion preference after reload and keyboard return. Check power use and smoothness on physical phones.
 - Keep web play local and tracking-free. Defer monetization and native work. Once we agree the web game is complete, prepare an iOS agent handoff covering engine parity fixtures, saves, touch, audio lifecycle, accessibility and device tests.
+
+## Milestone 6 · Run recap
+
+- Game over now highlights the longest chain of this run, with points breaking ties. The strip shows the highest resulting color in each of the last five waves. Replay plays the whole turn. The separate lifetime highlight survives Play again.
+- The optional run field in fuse.luminous.v1 stores the starting best and run statistics before animations. Legacy saves with points show known color progress in place of incomplete fusion totals. Their replay can only cover drops made since the update.
+- Browser check on an isolated save reached 1,330 points, 10 fusions and a two-wave +390 replay. Verified reload, lake, records, returning from replay, Play again and 320 × 568 layout.
+- Next candidate is sharing a single cascade via a versioned URL fragment. Validate bounded input before replay, avoid writing to the recipient’s save and test malformed links and existing games. No server, tracking or accounts. Keep iOS and monetization for later.

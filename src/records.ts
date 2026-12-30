@@ -50,3 +50,14 @@ export function recordTurn(
   }
   return next;
 }
+
+// A legacy mid-game save can tell us its score and colors, but not how
+// many groups produced them. Keep that distinction through future saves.
+export function initialRun(game: Game, best: number) {
+  return {
+    stats: initialRecords(game),
+    previousBest: best,
+    partial: game.score > 0,
+  };
+}
+export type Run = ReturnType<typeof initialRun>;

@@ -14,6 +14,8 @@ Select the color chain to see scoring and watch an eclipse without affecting you
 
 Select the **Fuse** title or press **L** to watch the lake. Tap anywhere or press **Esc** to return. Help includes a motion toggle. The landscape also respects your system’s reduced motion setting.
 
+At game over, replay the longest chain from that run. Higher points break ties. Starting a new game clears the recap.
+
 Open **Best** to see personal records and replay your longest chain. The replay shows each wave’s points, then returns to your board. Records stay on this browser across restarts.
 
 ## Offline play

@@ -2,6 +2,8 @@ import { motionButton, setPanorama } from "./landscape";
 import { offlineInfo, prepareOffline } from "./offline";
 import {
   initialRecords,
+  initialRun,
+  type Run,
   recordTurn,
   type Records,
   type Highlight,
@@ -24,6 +26,7 @@ import {
   spectrum,
   instructions,
   recordSheet,
+  runSheet,
   celebrateBest,
   display,
   el,
@@ -41,6 +44,7 @@ type Session = {
   sound: boolean;
   music?: boolean;
   records?: Records;
+  run?: Run;
 };
 const key = "fuse.luminous.v1";
 const fresh = (intro = false) =>
@@ -60,6 +64,7 @@ let {
   sound,
   music = sound,
   records = initialRecords(game),
+  run = initialRun(game, best),
 } = load();
 let surpassedBest = game.score > 0 && game.score === best;
 let saved = false;
@@ -67,7 +72,7 @@ function save() {
   try {
     localStorage.setItem(
       key,
-      JSON.stringify({ game, best, aim, sound, music, records }),
+      JSON.stringify({ game, best, aim, sound, music, records, run }),
     );
     saved = true;
   } catch {
@@ -109,15 +114,22 @@ function modal(mode: "help" | "over" | "restart") {
   if (help) {
     dialog.className = "help";
     el("copy").replaceChildren(instructions(), ...offlineInfo(saved));
+  } else if (lost) {
+    dialog.className = "finale";
+    el("copy").replaceChildren(
+      runSheet(run, game.score, best, () => {
+        wake();
+        dialog.close("runReplay");
+      }),
+    );
   } else {
-    el("copy").textContent = lost
-      ? "You scored " + game.score.toLocaleString("en-US") + " points."
-      : "Your current run will end. Your best score will stay.";
+    el("copy").textContent =
+      "Your current run will end. Your best score will stay.";
   }
   if (lost) {
     const button = document.createElement("button");
     button.className = "summary";
-    button.textContent = "View personal records  ›";
+    button.textContent = "Personal records  ›";
     button.onclick = showRecords;
     el("copy").append(button);
   }
@@ -140,6 +152,10 @@ dialog.oncancel = (e) => {
   if (game.over && dialog.className !== "records") e.preventDefault();
 };
 dialog.onclose = () => {
+  if (dialog.returnValue === "runReplay" && run.stats.highlight) {
+    void demonstrate(run.stats.highlight);
+    return;
+  }
   if (dialog.returnValue === "replay" && records.highlight) {
     void demonstrate(records.highlight);
     return;
@@ -151,6 +167,7 @@ dialog.onclose = () => {
   if (dialog.returnValue === "preview") void demonstrate();
   if (dialog.returnValue === "new") {
     game = fresh();
+    run = initialRun(game, best);
     surpassedBest = false;
     aim = center;
     display(game, aim, best);
@@ -283,6 +300,7 @@ async function play() {
   const unlocked = game.unlocked;
   const turn = drop(game, aim);
   records = recordTurn(records, game, aim, turn);
+  run.stats = recordTurn(run.stats, game, aim, turn);
   game = turn.game;
   const prior = best;
   best = Math.max(best, game.score);

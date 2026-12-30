@@ -987,3 +987,101 @@ dialog.help {
   opacity: 0.7;
   cursor: default;
 }
+
+dialog.finale {
+  --pad: clamp(16px, 5vw, 26px);
+  width: min(92vw, 428px);
+  padding: var(--pad);
+  background:
+    linear-gradient(180deg, #13153855, #211e46 43%, #191737),
+    url(/dusk.webp) center top/100% auto no-repeat,
+    #191737;
+  text-align: center;
+}
+.finale h2 {
+  font-size: 1.04em;
+  font-weight: 400;
+  margin: 0 0 1em;
+}
+.finale .recordHero {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.35em;
+  padding: 0 0 2em;
+}
+.finale .recordHero b {
+  font-size: clamp(2.6em, 11vw, 3.8em);
+  letter-spacing: -0.03em;
+}
+.finale .recordHero span {
+  text-shadow: 0 1px 5px #1c103c;
+}
+.finale .figures {
+  border-top: none;
+  padding: 1em 0;
+}
+.finale .figures b {
+  font-size: 1.28em;
+}
+.runReplay {
+  width: 100%;
+  margin: 1.2em auto 0.4em;
+  display: flex;
+  text-align: left;
+  justify-content: space-between;
+  padding: 0.8em 1em;
+  border-radius: 16px;
+  color: white;
+  background: #a9a0ff12;
+  gap: 0.65em;
+}
+.runReplay small {
+  display: block;
+  color: #ffda99;
+}
+.waveStrip {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+.waveStrip .tile {
+  width: min(2em, 24%);
+  flex-shrink: 0;
+  font-size: 1.1em;
+  min-width: 0;
+}
+.waveStrip .tile + .tile {
+  margin-left: -5%;
+}
+.finale .summary {
+  display: inline-flex;
+  justify-content: center;
+  width: 50%;
+  font-size: 0.9em;
+  min-height: 40px;
+  margin-top: 0.4em;
+  border-radius: 12px;
+}
+.finale form {
+  margin-top: 0.7em;
+}
+@media (max-width: 375px), (max-height: 560px) {
+  dialog.finale {
+    font-size: 14px;
+  }
+  .finale .recordHero {
+    padding-bottom: 1em;
+  }
+  .finale h2 {
+    margin-bottom: 0.4em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finale[open] .recordHero b {
+    animation: appear 0.5s ease-out;
+  }
+  .finale[open] .waveStrip .tile {
+    animation: appear 0.42s 0.22s both;
+  }
+}

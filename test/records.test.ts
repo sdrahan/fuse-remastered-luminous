@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { center, drop, start, rotate } from "../src/engine.ts";
-import { initialRecords, recordTurn } from "../src/records.ts";
+import { initialRecords, initialRun, recordTurn } from "../src/records.ts";
 import { eclipseDemo } from "../src/eclipse.ts";
 
 test("older runs retain known progress without inventing play history", () => {
@@ -95,4 +95,36 @@ test("a lucrative single wave can set best drop without replacing a longer repla
   const next = recordTurn(previous, single, center, dropResult);
   assert.ok(next.bestDrop > previous.bestDrop);
   assert.equal(next.highlight, previous.highlight);
+});
+
+test("a run keeps its own replay and starting best across reloads", () => {
+  const { game, turn } = eclipseDemo();
+  const lifetime = recordTurn(initialRecords(game), game, center, turn);
+  const before = start(42, true);
+  const run = initialRun(before, turn.game.score);
+  const first = drop(before, center);
+  run.stats = recordTurn(run.stats, before, center, first);
+  const saved = JSON.parse(JSON.stringify(run));
+  assert.equal(saved.previousBest, turn.game.score);
+  assert.equal(saved.partial, false);
+  assert.equal(saved.stats.highlight.depth, 1);
+  assert.equal(saved.stats.fusions, 1);
+  assert.deepEqual(
+    drop(saved.stats.highlight.before, saved.stats.highlight.aim),
+    first,
+  );
+  assert.equal(recordTurn(lifetime, before, center, first).highlight?.depth, 4);
+  const next = initialRun(start(43), saved.previousBest);
+  assert.equal(next.stats.highlight, undefined);
+  assert.equal(next.stats.fusions, 0);
+  assert.equal(next.stats.highest, 1);
+});
+
+test("legacy scored games mark the recap incomplete and never borrow a lifetime replay", () => {
+  const game = drop(start(42, true), center).game;
+  const run = initialRun(game, game.score);
+  assert.equal(run.partial, true);
+  assert.equal(run.stats.highest, 2);
+  assert.equal(run.stats.highlight, undefined);
+  assert.equal(run.previousBest, game.score);
 });
