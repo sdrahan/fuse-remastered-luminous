@@ -4,12 +4,29 @@ let soundtrack: GainNode, effects: GainNode, presence: GainNode;
 let trackRequested = false;
 let musicOn = false,
   effectsOn = false;
-export function mix(music: boolean, sound: boolean) {
+let musicGain = 1,
+  effectsGain = 1;
+export function mix(
+  music: boolean,
+  sound: boolean,
+  musicLevel = musicGain,
+  effectsLevel = effectsGain,
+) {
+  musicGain = musicLevel;
+  effectsGain = effectsLevel;
   musicOn = music;
   effectsOn = sound;
   if (!context) return;
-  soundtrack.gain.setTargetAtTime(music ? 0.39 : 0, context.currentTime, 0.075);
-  effects.gain.setTargetAtTime(sound ? 1 : 0, context.currentTime, 0.012);
+  soundtrack.gain.setTargetAtTime(
+    music ? 0.39 * musicGain : 0,
+    context.currentTime,
+    0.075,
+  );
+  effects.gain.setTargetAtTime(
+    sound ? effectsGain : 0,
+    context.currentTime,
+    0.012,
+  );
 }
 export function wake() {
   if (!window.AudioContext || (!effectsOn && !musicOn)) return;
@@ -76,7 +93,8 @@ function ping(
   osc.stop(now + duration);
 }
 export const rotateCue = () => ping(410, 640, 0.039, 0.12);
-export const landingCue = () => ping(198, 61, 0.098, 0.2);
+export const landingCue = (pan = 0, weight = 1) =>
+  ping(198, 61, 0.098 * weight, 0.2, pan);
 export function eclipseCue() {
   ping(143, 43, 0.13, 1.4);
   ping(212, 64, 0.058, 1.25);

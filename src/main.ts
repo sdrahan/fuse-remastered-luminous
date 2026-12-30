@@ -7,7 +7,8 @@ import {
 } from "./intro";
 import { cascadePrefix, decodeCascade } from "./cascade";
 import { copyControl } from "./share";
-import { motionButton, setPanorama } from "./landscape";
+import { lakeEnabled, setLakeMotion, setPanorama } from "./landscape";
+import { motion, setDisplay, strongSymbols } from "./preferences";
 import { offlineInfo, prepareOffline } from "./offline";
 import {
   initialRecords,
@@ -18,7 +19,7 @@ import {
   type Records,
   type Highlight,
 } from "./records";
-import { mix, wake, rotateCue, landingCue } from "./audio";
+import { mix, wake, rotateCue } from "./audio";
 import { gesture } from "./gesture";
 import "@fontsource-variable/outfit/index.css";
 import "./style.css";
@@ -46,6 +47,7 @@ import {
   fall,
   fuse,
   preview,
+  readBoard,
   spawn,
   stats,
 } from "./view";
@@ -56,6 +58,8 @@ type Session = {
   aim: Aim;
   sound: boolean;
   music?: boolean;
+  musicLevel?: number;
+  effectsLevel?: number;
   records?: Records;
   run?: Run;
   intro?: Introduction;
@@ -93,6 +97,8 @@ let {
   aim,
   sound,
   music = sound,
+  musicLevel = 100,
+  effectsLevel = 100,
   records = initialRecords(game),
   run = initialRun(game, best),
   intro,
@@ -104,7 +110,18 @@ function save() {
   try {
     localStorage.setItem(
       key,
-      JSON.stringify({ game, best, aim, sound, music, records, run, intro }),
+      JSON.stringify({
+        game,
+        best,
+        aim,
+        sound,
+        music,
+        musicLevel,
+        effectsLevel,
+        records,
+        run,
+        intro,
+      }),
     );
     saved = true;
   } catch {
@@ -189,7 +206,13 @@ function modal(mode: "help" | "over" | "restart") {
     watch.textContent = "Watch the lake  ›";
     watch.onclick = watchLake;
     el("copy").append(watch);
-    if (help) el("copy").append(motionButton());
+    if (help) {
+      const settings = document.createElement("button");
+      settings.className = "summary";
+      settings.textContent = "Settings  ›";
+      settings.onclick = openSettings;
+      el("copy").append(settings);
+    }
   }
   el("cancel").hidden = lost;
   el("cancel").textContent = help ? "Got it" : "Cancel";
@@ -253,6 +276,7 @@ dialog.onclose = () => {
     modal("over");
     return;
   }
+  if (dialog.returnValue === "help") modal("help");
   if (dialog.returnValue === "preview") void demonstrate();
   if (dialog.returnValue === "new") {
     if (intro) intro = { step: "cascade" };
@@ -274,7 +298,7 @@ el("restart").onclick = () => {
 function syncAudio() {
   el("music").setAttribute("aria-pressed", String(music));
   el("sound").setAttribute("aria-pressed", String(sound));
-  mix(music, sound);
+  mix(music, sound, musicLevel / 100, effectsLevel / 100);
 }
 syncAudio();
 el("music").onclick = () => {
@@ -290,6 +314,74 @@ el("sound").onclick = () => {
   rotateCue();
   save();
 };
+function openSettings() {
+  if (busy || shared) return;
+  const fromHelp = dialog.open && dialog.className === "help";
+  dialog.className = "settings";
+  el("title").textContent = "Settings";
+  el("copy").replaceChildren(
+    (el("options") as HTMLTemplateElement).content.cloneNode(true),
+  );
+  const input = (id: string) => el(id) as HTMLInputElement;
+  function slider(id: string, level: number, change: (level: number) => void) {
+    const range = input(id);
+    const output = range.previousElementSibling!;
+    function show() {
+      const label = range.value === "0" ? "Muted" : range.value + "%";
+      output.textContent = label;
+      range.setAttribute("aria-valuetext", label);
+    }
+    range.value = String(level);
+    show();
+    range.oninput = () => {
+      change(range.valueAsNumber);
+      show();
+      syncAudio();
+      wake();
+      save();
+    };
+    return range;
+  }
+  const musicSlider = slider("musicLevel", music ? musicLevel : 0, (value) => {
+    music = value > 0;
+    if (music) musicLevel = value;
+  });
+  slider("effectsLevel", sound ? effectsLevel : 0, (value) => {
+    sound = value > 0;
+    if (sound) effectsLevel = value;
+  }).onchange = rotateCue;
+  const quiet = input("quiet"),
+    contrast = input("contrast"),
+    ambient = input("ambient");
+  function refresh() {
+    quiet.checked = motion.matches;
+    quiet.disabled = motion.system;
+    el("motionNote").textContent = motion.system
+      ? "Enabled by your device"
+      : "Still lake and shorter effects";
+    contrast.checked = strongSymbols();
+    ambient.disabled = motion.matches;
+    ambient.checked = lakeEnabled() && !motion.matches;
+  }
+  quiet.onchange = contrast.onchange = () =>
+    setDisplay(quiet.checked, contrast.checked);
+  ambient.onchange = () => setLakeMotion(ambient.checked);
+  refresh();
+  window.addEventListener("fuse-motion", refresh);
+  dialog.addEventListener(
+    "close",
+    () => window.removeEventListener("fuse-motion", refresh),
+    { once: true },
+  );
+  el("cancel").hidden = true;
+  el("confirm").hidden = false;
+  el("confirm").textContent = fromHelp ? "Back" : "Done";
+  el("confirm").setAttribute("value", fromHelp ? "help" : "done");
+  dialog.returnValue = "";
+  if (!dialog.open) dialog.showModal();
+  musicSlider.focus();
+}
+el("settings").onclick = openSettings;
 function showRecords() {
   if (busy) return;
   dialog.className = "records";
@@ -375,8 +467,7 @@ async function resolveTurn(
   firsts: ReturnType<typeof discoveries> = [],
 ) {
   const demo = mode === "Replay" || mode === "Preview";
-  await fall(turn.landed);
-  landingCue();
+  await fall(turn.landed, true);
   for (const [i, wave] of turn.waves.entries()) {
     if (demo) {
       const gain = wave.merges.reduce((total, m) => total + m.gain, 0);
@@ -438,7 +529,7 @@ async function play() {
   busy = false;
 }
 function action(key: string, x?: number) {
-  if (busy || dialog.open || game.over) return;
+  if (busy || dialog.open || game.over || board.inert) return;
   if (key !== "aim") wake();
   const old = aim;
   if (key === "ArrowDown" || key === " ") {
@@ -461,7 +552,7 @@ document.addEventListener("click", (event) => {
     event.target.closest("button")?.blur();
 });
 window.onkeydown = (e) => {
-  if (shared) return;
+  if (shared || e.isComposing) return;
   const lakeKey =
     e.key.toLowerCase() === "l" && !e.ctrlKey && !e.metaKey && !e.altKey;
   if (!back.hidden) {
@@ -471,7 +562,11 @@ window.onkeydown = (e) => {
     }
     return;
   }
-  if (lakeKey && !dialog.open && !e.repeat) watchLake();
+  if (!dialog.open && !e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat) {
+    if (lakeKey) watchLake();
+    if (e.key.toLowerCase() === "s") openSettings();
+    if (e.key.toLowerCase() === "b" && !busy) readBoard(game, aim);
+  }
 
   if (
     dialog.open ||
@@ -486,7 +581,7 @@ window.onkeydown = (e) => {
   e.preventDefault();
   if (e.repeat && !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
   if (document.activeElement instanceof HTMLButtonElement)
-    document.activeElement.blur();
+    field.focus({ preventScroll: true });
   mouseColumn = undefined;
   useInput("keyboard");
   action(e.key);
@@ -537,19 +632,23 @@ field.onpointermove = (e) => {
     track(e);
     return;
   }
+  trackTouch(e);
+};
+function trackTouch(e: PointerEvent) {
   if (!touch || touch.id !== e.pointerId) return;
   const result = touch.input.update(e.clientX, e.clientY);
   if (result === "drop") action("ArrowDown");
   else if (typeof result === "number") action("aim", aim.x + result);
-};
+}
 field.onpointerup = (e) => {
   if (touch?.id === e.pointerId) {
+    trackTouch(e);
     if (touch.input.release() === "rotate") action("ArrowUp");
     touch = undefined;
   }
 };
-field.onpointercancel = () => {
-  touch = undefined;
+field.onpointercancel = field.onlostpointercapture = (e) => {
+  if (e.pointerId === touch?.id) touch = undefined;
 };
 if (shared) {
   document.body.classList.add("shared");

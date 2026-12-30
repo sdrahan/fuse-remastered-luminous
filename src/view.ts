@@ -1,8 +1,11 @@
+import { motion as reduced } from "./preferences";
+import { turnArc, fallTime, chainPace } from "./movement";
 import type { hintFor } from "./intro";
 import { illuminate } from "./landscape";
 import type { Records, Run, Highlight } from "./records";
 import {
   shine,
+  landingCue,
   eclipseCue,
   gatherLight,
   discoveryCue,
@@ -85,6 +88,9 @@ const palette = [
 function tile(tier: number) {
   const node = document.createElement("div");
   node.className = "tile";
+  node.dataset.tier = String(tier);
+  node.setAttribute("role", "img");
+  node.setAttribute("aria-label", colors[tier - 1]);
   const [light, base, dark, path] = palette[tier - 1];
   node.style.cssText =
     "--light:#" +
@@ -102,7 +108,7 @@ function tile(tier: number) {
     '"/></svg>';
   return node;
 }
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
 const duration = (ms: number) => (reduced.matches ? 1 : ms);
 function animate(
   node: Element,
@@ -128,6 +134,7 @@ function add(b: Block, kind = "piece") {
   return node;
 }
 function clearPreview() {
+  el("aimText").replaceChildren();
   board.querySelectorAll(".ghost").forEach((n) => n.remove());
   for (const c of grid.children) c.className = "";
 }
@@ -178,6 +185,8 @@ export function showHint(hint?: ReturnType<typeof hintFor>) {
 }
 
 export function display(game: Game, aim: Aim, best: number) {
+  el("boardText").replaceChildren();
+  clearNotice();
   pieces.clear();
   board.replaceChildren();
   clearPreview();
@@ -216,6 +225,7 @@ export function stats(
       const node = tile(i + 1);
       if (i >= game.unlocked) {
         node.classList.add("locked");
+        node.setAttribute("aria-hidden", "true");
         node.replaceChildren();
       } else if (first?.tier === i + 1) {
         awaken(node, first);
@@ -245,81 +255,174 @@ export function spawn(game: Game, aim: Aim) {
   }
   preview(game, aim);
 }
+function placement(game: Game, targets: Block[]) {
+  const pair = targets.map(
+    (b) =>
+      colors[b.tier - 1] +
+      " column " +
+      (b.x + 1) +
+      (b.y >= 7 ? " above the rim" : ", row " + (b.y + 1)),
+  );
+  return (
+    pair.join(". ") +
+    ". Next " +
+    game.next.map((t) => colors[t - 1]).join(" and ") +
+    "."
+  );
+}
+export function readBoard(game: Game, aim: Aim) {
+  const columns = Array.from({ length: 6 }, (_, x) => {
+    const stack = game.blocks
+      .filter((b) => b.x === x)
+      .sort((a, b) => a.y - b.y);
+    return (
+      x +
+      1 +
+      ": " +
+      (stack.map((b) => colors[b.tier - 1]).join(", ") || "empty")
+    );
+  });
+  el("boardText").replaceChildren(
+    "Score " +
+      game.score +
+      ". " +
+      placement(game, landing(game, aim)) +
+      " Columns from bottom to top. " +
+      columns.join(". "),
+  );
+}
+
+// Measure only moving pieces. Interruptions continue from their current
+// screen position, including a drop in the middle of a rotation.
+function offsets(pair: Block[]) {
+  const bounds = board.getBoundingClientRect();
+  return pair.map((b) => {
+    const box = pieces.get(b.id)!.getBoundingClientRect();
+    return {
+      x: ((box.left + box.width / 2 - bounds.left) * 6) / bounds.width - 0.5,
+      y:
+        ((bounds.bottom - box.top - box.height / 2) * 7) / bounds.height - 0.78,
+    };
+  });
+}
+function translate(x: number, y: number) {
+  return "translate(" + x * cellPercent + "%," + y * cellPercent + "%)";
+}
 export function preview(game: Game, aim: Aim, old?: Aim) {
-  if (aim.rotation % 2)
-    el("announcement")
-      .getAnimations()
-      .forEach((a) => a.cancel());
+  if (aim.rotation % 2) clearNotice();
+  const previous = old && active(game, old);
+  const visual = previous && offsets(previous);
   clearPreview();
   const targets = landing(game, aim);
+  el("boardText").replaceChildren();
+  el("aimText").textContent = placement(game, targets);
   for (const target of targets) {
     if (target.y < 7) add(target, "ghost");
     for (let row = 0; row < 7 - target.y; row++)
       grid.children[row * 6 + target.x].className = "lane";
   }
-  const previous = old && active(game, old);
   active(game, aim).forEach((b, i) => {
     const node = pieces.get(b.id)!;
     node.classList.toggle(
       "warning",
       targets.some((t) => t.id === b.id && t.y >= 7),
     );
-    if (!previous) return;
-    const from = previous[i];
+    if (!previous || !visual) return;
     node.getAnimations().forEach((a) => a.cancel());
     position(node, b);
-    const x = (from.x - b.x) * cellPercent,
-      y = (b.y - from.y) * cellPercent;
+    const dx = visual[i].x - b.x,
+      dy = b.y - visual[i].y;
     const turning = old?.rotation !== aim.rotation;
-    const frames: Keyframe[] = [
-      { transform: "translate(" + x + "%," + y + "%)" },
-    ];
-    if (turning)
-      frames.push({
-        transform:
-          "translate(" +
-          (x / 2 - y * 0.22) +
-          "%," +
-          (y / 2 + x * 0.22) +
-          "%) scale(.91)",
-      });
+    const frames: Keyframe[] = [{ transform: translate(dx, dy) }];
+    if (turning) {
+      const from = previous[i],
+        other = previous[1 - i];
+      for (const frame of turnArc(
+        dx,
+        dy,
+        (from.x - other.x) / 2,
+        (other.y - from.y) / 2,
+      ))
+        frames.push({
+          transform:
+            translate(frame.x, frame.y) + " scale(" + frame.scale + ")",
+        });
+    }
     frames.push({ transform: "none" });
-    void animate(node, frames, turning ? 165 : 115);
+    void animate(
+      node,
+      frames,
+      turning ? 155 : 98,
+      "cubic-bezier(.17,.55,.31,1)",
+    );
   });
 }
-export async function fall(targets: Block[]) {
+export async function fall(targets: Block[], pair = false, depth = 0) {
+  const visual = pair ? offsets(targets) : undefined;
+  const moves = targets.map((b, i) => {
+    const node = pieces.get(b.id)!;
+    const distance =
+      Math.round((parseFloat(node.style.bottom) * 7) / 100) -
+      b.y +
+      (pair ? 0.28 : 0);
+    if (!visual) return { b, node, distance, x: 0, y: -distance };
+    return {
+      b,
+      node,
+      distance,
+      x: visual[i].x - b.x,
+      y: b.y - visual[i].y - 0.28,
+    };
+  });
   clearPreview();
+  const split =
+    pair &&
+    !reduced.matches &&
+    Math.abs(fallTime(moves[0].distance) - fallTime(moves[1].distance)) >= 40;
+  const align =
+    pair &&
+    moves.some((m) => Math.abs(m.x) > 0.04 || Math.abs(m.y + m.distance) > 0.04)
+      ? 65
+      : 0;
   await Promise.all(
-    targets.map(async (b) => {
-      const node = pieces.get(b.id)!;
-      const extra = node.classList.contains("active") ? 0.28 : 0;
+    moves.map(async ({ b, node, distance, x, y }) => {
       node.className = "tile piece";
       node.getAnimations().forEach((a) => a.cancel());
-      const distance =
-        Math.round((parseFloat(node.style.bottom) * 7) / 100) - b.y + extra;
       position(node, b);
       if (distance <= 0) return;
-      await animate(
-        node,
-        [
-          { transform: "translateY(" + -cellPercent * distance + "%)" },
-          { transform: "none" },
-        ],
-        95 + distance * 37,
-        "cubic-bezier(.36,0,.8,.41)",
+      const ms = fallTime(distance, depth);
+      const frames: Keyframe[] = [];
+      if (align)
+        frames.push({ transform: translate(x, y), easing: "ease-out" });
+      frames.push(
+        {
+          offset: align / (align + ms),
+          transform: translate(0, -distance),
+          easing: "cubic-bezier(.333,0,.667,.333)",
+        },
+        { transform: "none" },
       );
+      await animate(node, frames, ms + align, "linear");
+      if (split) landingCue((b.x - 2.5) * 0.17, 0.54 + distance * 0.035);
+      const squash = Math.min(0.09, 0.025 + distance * 0.009);
       void animate(
         node,
         [
           { scale: "1" },
-          { scale: "1.06 .92", translate: "0 4%" },
+          {
+            scale: 1 + squash * 0.7 + " " + (1 - squash),
+            translate: "0 " + squash * 50 + "%",
+            offset: 0.31,
+          },
           { scale: "1" },
         ],
-        135,
+        125,
       );
     }),
   );
+  if (pair && !split) landingCue();
 }
+
 function burst(b: Block, gain: number, depth: number) {
   const label = document.createElement("div");
   label.className = "gain";
@@ -328,6 +431,11 @@ function burst(b: Block, gain: number, depth: number) {
   label.style.left = (Math.min(5.2, Math.max(0.8, b.x + 0.5)) * 100) / 6 + "%";
   label.style.bottom = ((b.y + 0.65) * 100) / 7 + "%";
   board.append(label);
+  if (reduced.matches) {
+    label.style.transform = "translate(-50%,-75%)";
+    window.setTimeout(() => label.remove(), 420);
+    return;
+  }
   void animate(
     label,
     [
@@ -337,7 +445,6 @@ function burst(b: Block, gain: number, depth: number) {
     ],
     800,
   ).then(() => label.remove());
-  if (reduced.matches) return;
   if (depth > 1 || b.tier === 10) {
     const ring = document.createElement("i");
     ring.className = "pulse";
@@ -475,6 +582,7 @@ export async function fuse(
   firstCascade = false,
   first?: Block,
 ) {
+  const pace = chainPace(depth);
   const black = wave.merges[0].group[0].tier === 10;
   const unlock = wave.unlocked > previous;
   const brightest = wave.merges.reduce((a, b) =>
@@ -530,7 +638,7 @@ export async function fuse(
                       "%) scale(.26)",
                   },
                 ],
-            black ? 850 : birth ? 620 : 260,
+            black ? 850 : birth ? 620 : 260 * pace,
             "ease-in",
           );
           node.remove();
@@ -582,11 +690,12 @@ export async function fuse(
               ? 290 + result.tier * 19
               : discovery
                 ? 275
-                : 190,
+                : 190 * pace,
       );
     }),
   );
-  await fall(wave.settled);
+  if (reduced.matches) await new Promise((resolve) => setTimeout(resolve, 240));
+  await fall(wave.settled, false, depth);
 }
 
 export function spectrum() {
@@ -650,15 +759,23 @@ function eclipse(result: Block) {
   ).then(() => spark.remove());
 }
 let noticeTimer: number | undefined;
+function clearNotice() {
+  clearTimeout(noticeTimer);
+  const notice = el("announcement");
+  notice.getAnimations().forEach((a) => a.cancel());
+  notice.style.opacity = "0";
+  notice.replaceChildren();
+}
 function announce(text: string, tier: number, ms = 950) {
   const notice = el("announcement");
+  notice.style.removeProperty("opacity");
   notice.style.color = tier === 10 ? "#fff" : "#" + palette[tier - 1][0];
+  clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(clearNotice, ms);
   notice.textContent = text;
   notice.getAnimations().forEach((a) => a.cancel());
   if (reduced.matches) {
     notice.style.opacity = "1";
-    clearTimeout(noticeTimer);
-    noticeTimer = window.setTimeout(() => (notice.style.opacity = "0"), ms);
     return;
   }
   void animate(
@@ -854,7 +971,7 @@ export function instructions() {
  <dt>Rotate</dt><dd>Right-click, tap or press ↑</dd>
  <dt>Drop</dt><dd>Click, swipe down, ↓ or Space</dd>
  </dl>
- <p class="tips">Tap <b>Best</b> for replays or the <b>color chain</b> for scoring and an eclipse preview.</p>`;
+ <p class="tips">Tap <b>Best</b> for replays or the <b>color chain</b> for scoring. Press <b>B</b> for a screen reader board summary, <b>S</b> for settings or <b>L</b> for the lake.</p>`;
   for (const element of sheet.querySelectorAll(".example")) {
     const input = element.classList.contains("before");
     for (let i = 0; i < 4; i++) {

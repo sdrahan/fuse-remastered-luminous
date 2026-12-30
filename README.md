@@ -12,7 +12,9 @@ The buttons below the board work with any pointer. Dashed outlines show where th
 
 Select the color chain to see scoring and watch an eclipse without affecting your run. The note toggles *Stillwater*, the original soundtrack. The speaker toggles game effects.
 
-Select the **Fuse** title or press **L** to watch the lake. Tap anywhere or press **Esc** to return. Help includes a motion toggle. The landscape also respects your system’s reduced motion setting.
+Select the **Fuse** title or press **L** to watch the lake. Tap anywhere or press **Esc** to return. Press **S** or select Settings to adjust music and effects separately, enlarge symbols with high contrast, reduce motion or still the lake. System reduced motion takes priority. Settings are saved locally.
+
+Press **B** for a screen reader summary of the score, landing positions, next pair and each column from bottom to top.
 
 At game over, replay the longest chain from that run. Higher points break ties. Starting a new game clears the recap.
 

@@ -45,6 +45,13 @@
             <path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.1" />
           </svg>
         </button>
+        <button id="settings" aria-label="Settings" title="Settings (S)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
+            <circle cx="9" cy="7" r="3" />
+            <circle cx="15" cy="17" r="3" />
+          </svg>
+        </button>
         <button id="restart" aria-label="Restart" title="Restart">
           <svg viewBox="0 0 24 24">
             <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
@@ -79,11 +86,19 @@
         Color chain
         <div id="chain"></div>
       </div>
-      <div id="play" aria-label="Fuse game board, six columns by seven rows">
+      <div
+        id="play"
+        tabindex="0"
+        role="group"
+        aria-label="Fuse board, six columns by seven rows. Arrows move, rotate and drop. Press B to hear the board."
+        aria-describedby="aimText"
+      >
+        <span class="sr" id="aimText" aria-live="polite"></span>
+        <span class="sr" id="boardText" role="status"></span>
         <div id="board">
           <div id="announcement" role="status"></div>
           <div id="grid"></div>
-          <div id="pieces"></div>
+          <div id="pieces" aria-hidden="true"></div>
           <div id="lesson" role="status" aria-atomic="true" hidden></div>
         </div>
       </div>
@@ -113,6 +128,32 @@
         ><button id="confirm" value="new">Restart</button>
       </form>
     </dialog>
+    <template id="options">
+      <div class="volume">
+        <label for="musicLevel">Music</label><output for="musicLevel"></output>
+        <input id="musicLevel" type="range" min="0" max="100" />
+        <label for="effectsLevel">Sound effects</label
+        ><output for="effectsLevel"></output>
+        <input id="effectsLevel" type="range" min="0" max="100" />
+      </div>
+      <label class="choice"
+        ><span
+          >High-contrast symbols<small
+            >Larger shapes and landing guides</small
+          ></span
+        ><input type="checkbox" id="contrast"
+      /></label>
+      <label class="choice"
+        ><span
+          >Reduce motion<small id="motionNote"
+            >Still lake and shorter effects</small
+          ></span
+        ><input type="checkbox" id="quiet"
+      /></label>
+      <label class="choice"
+        ><span>Animate the lake</span><input type="checkbox" id="ambient"
+      /></label>
+    </template>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

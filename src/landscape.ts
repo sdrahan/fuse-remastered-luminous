@@ -1,3 +1,4 @@
+import { motion as reduced } from "./preferences";
 // The three paintings have different shorelines. Positions are fractions of
 // the image, so light stays anchored as the viewport changes.
 const views = {
@@ -45,7 +46,7 @@ const TAU = 2 * PI;
 const canvas = document.querySelector<HTMLCanvasElement>("#light")!;
 const ctx = canvas.getContext("2d");
 const lake = document.getElementById("lake")!;
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
 let width = 0,
   height = 0,
   unit = 1,
@@ -436,27 +437,13 @@ const preference = "fuse.luminous.motion";
 try {
   enabled = localStorage.getItem(preference) !== "off";
 } catch {}
-export function motionButton() {
-  const button = document.createElement("button");
-  button.className = "summary";
-  function label() {
-    button.textContent = reduced.matches
-      ? "Lake motion off · System preference"
-      : enabled
-        ? "Pause lake motion"
-        : "Resume lake motion";
-    button.disabled = reduced.matches;
-  }
-  label();
-  button.onclick = () => {
-    enabled = !enabled;
-    try {
-      localStorage.setItem(preference, enabled ? "on" : "off");
-    } catch {}
-    refresh();
-    label();
-  };
-  return button;
+export const lakeEnabled = () => enabled;
+export function setLakeMotion(on: boolean) {
+  enabled = on;
+  try {
+    localStorage.setItem(preference, enabled ? "on" : "off");
+  } catch {}
+  refresh();
 }
 
 new ResizeObserver(() => {
@@ -480,4 +467,4 @@ new ResizeObserver(() => {
   refresh();
 }).observe(canvas);
 document.addEventListener("visibilitychange", refresh);
-reduced.addEventListener("change", refresh);
+window.addEventListener("fuse-motion", refresh);

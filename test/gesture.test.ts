@@ -21,3 +21,25 @@ test("slide then flick drops only once without rotation", () => {
   assert.equal(swipe.update(32, 300), undefined);
   assert.equal(swipe.release(), undefined);
 });
+
+test("an abandoned slide or upward swipe never rotates or drops on recoil", () => {
+  const drag = gesture(100, 200, 40);
+  assert.equal(drag.update(122, 201), undefined);
+  assert.equal(drag.release(), undefined);
+  const up = gesture(100, 200, 40);
+  up.update(100, 100);
+  assert.equal(up.update(100, 203), undefined);
+  assert.equal(up.release(), undefined);
+});
+test("diagonal aiming stays horizontal until a deliberate downward flick", () => {
+  const drag = gesture(100, 200, 40);
+  assert.equal(drag.update(141, 244), 1);
+  assert.equal(drag.update(179, 285), undefined);
+  assert.equal(drag.update(183, 360), "drop");
+  assert.equal(drag.release(), undefined);
+});
+test("on narrow boards a short vertical drift does not commit a turn", () => {
+  const drag = gesture(80, 100, 24);
+  assert.equal(drag.update(80, 127), undefined);
+  assert.equal(drag.release(), undefined);
+});

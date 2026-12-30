@@ -56,3 +56,10 @@
 - Only live drops compare merge results against the pre-turn records.highest. Each new tier gets one leading tile, even for simultaneous matches. Save the new record before animating. Existing records, restarts and the Eclipse reset preserve the lifetime high. No new save field.
 - Discoveries scale the board ripple, glass arpeggio, sky and lake response by tier. The first Pink-to-Black fusion gathers light around one tile and dips the soundtrack through a separate gain stage. Three matching Blacks still trigger the distinct Eclipse sequence. Reduced motion skips the extended visuals. Personal records lets players select discovered colors to inspect the points and sample the tone.
 - Browser checks included Orange across reload and restart, staged Violet and Black, a replay of Black, and keyboard and small-screen collection checks. To recreate the rare board in an isolated test build, use columns [3,1,6], [1,2,4,5], [2,5,t], [4,3,t], [1,4,2,7], [6,2,3] from bottom to top, pair [t,1], next [2,4], unlocked t and center aim. Use t=7 for Violet or t=9 for Black. The temporary preview is separate from the shipped app. Check sound balance on physical devices.
+
+## Milestone 10 · Movement and accessibility
+
+- The engine is unchanged. The view animates turns around the pair midpoint and samples visible positions before an interrupted turn or drop. Fall duration follows the square root of distance. Separate impacts sound when arrivals differ by at least 40 ms. Cascade timing accelerates through wave six.
+- Touch distinguishes taps, canceled drags and deliberate downward flicks. Regression tests cover diagonal aiming, upward recoil, slide-to-drop, wall turns and uneven landings.
+- Settings (S) remembers music and effects levels with existing mute flags. High contrast and reduced motion use fuse.luminous.display. System reduced motion takes priority and preserves the lake preference. B requests a full board summary. Aiming updates landing positions and clears old summaries.
+- Checked keyboard controls, settings persistence, Eclipse preview and compact layouts in the browser. Follow up with physical touch, audio balance and VoiceOver testing.
