@@ -29,7 +29,8 @@ export function mix(
   );
 }
 export function wake() {
-  if (!window.AudioContext || (!effectsOn && !musicOn)) return;
+  if (document.hidden || !window.AudioContext || (!effectsOn && !musicOn))
+    return;
   if (!context) {
     try {
       context = new AudioContext();
@@ -63,7 +64,7 @@ async function load(ctx: AudioContext) {
 }
 document.addEventListener("visibilitychange", () => {
   if (!context) return;
-  if (document.hidden) void context.suspend();
+  if (document.hidden) void context.suspend().catch(() => {});
   else wake();
 });
 

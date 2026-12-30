@@ -22,7 +22,7 @@
 
 ## Milestone 4 · Offline play
 
-- After Vite, scripts/offline.mjs generates dist/sw.js with a content revision and integrity checks for each bundled asset. One batch installs the game, icons, fonts, landscape and music. Activation removes only older Fuse caches. Saves stay in localStorage. Online navigation prefers new HTML with a short timeout before using the cached copy.
+- After Vite, scripts/offline.mjs generates dist/sw.js with a content revision and integrity checks for each bundled asset. One batch installs the game, icons, fonts, landscape and music. Activation removes only older Fuse caches. Saves stay in localStorage. Milestone 11 supersedes the original network-first navigation policy.
 - Home-screen icon source is scripts/icon.svg. The checked-in PNGs were rendered at 180, 192 and 512 px with resvg. No new runtime or build dependency.
 - Browser check on an isolated preview port: wait for Ready offline, score a fusion and rotate. Stop the server, reload, replay, drop again, close and reopen. Repeat after changing the build and reconnecting. Verified on desktop and checked the Help layout at 320 × 568. Physical home-screen installation and standalone phone audio still need device testing.
 
@@ -63,3 +63,10 @@
 - Touch distinguishes taps, canceled drags and deliberate downward flicks. Regression tests cover diagonal aiming, upward recoil, slide-to-drop, wall turns and uneven landings.
 - Settings (S) remembers music and effects levels with existing mute flags. High contrast and reduced motion use fuse.luminous.display. System reduced motion takes priority and preserves the lake preference. B requests a full board summary. Aiming updates landing positions and clears old summaries.
 - Checked keyboard controls, settings persistence, Eclipse preview and compact layouts in the browser. Follow up with physical touch, audio balance and VoiceOver testing.
+
+## Milestone 11 · Technical hardening
+
+- src/session.ts validates settled boards, including two overflow cells at game over and the surviving black after Eclipse. It repairs optional fields independently and recomputes highlight results. The primary key remains fuse.luminous.v1. A best-effort .backup copy follows settled turns. Missing primary data means a fresh start. An unreadable board falls back to the checkpoint or a fresh board with any readable records.
+- Compare the last read value before saving and watch storage and pageshow events. Stale tabs ask to reload. This guards against normal tab switching. Local storage provides no atomic lock for simultaneous writes. Shared replays remain read-only. Cancel pointer gestures on blur, resize or visibility changes.
+- Serve cached HTML and assets together. A complete replacement waits for old windows to close before activation. Help reports pending updates. Keep the same origin when upgrading.
+- Verified on an isolated production preview. Reloaded mid-drop at 120, checked stale-tab protection, stopped the server, played and reopened records offline, then restarted with another build. The waiting update activated after closing the tab. Aim and score survived, the next fusion reached 280 and reloading kept 280. Tests cover damage, quota errors, blocked storage, Eclipse and 100 seeded runs round-tripped after every turn. Physical mobile suspend and installed app updates remain device checks.

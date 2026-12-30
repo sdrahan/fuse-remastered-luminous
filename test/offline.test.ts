@@ -87,11 +87,12 @@ test("incomplete downloads leave the active version in place", async () => {
 test("successful upgrades only clean up old Luminous packages", async () => {
   const app = harness();
   await app.fire("install");
-  assert.equal(app.activated(), true);
+  assert.equal(app.activated(), false);
+  assert.deepEqual(app.deleted, []);
   await app.fire("activate");
   assert.deepEqual(app.deleted, ["fuse-luminous-prior"]);
 });
-test("serve cached game and audio offline, fresh HTML online and fallback on server errors", async () => {
+test("navigation and audio stay on the installed build even during partial deployments", async () => {
   const { context, fire } = harness();
   assert.equal(await fire("fetch", "/?launch"), "/index.html");
   assert.equal(
@@ -101,7 +102,15 @@ test("serve cached game and audio offline, fresh HTML online and fallback on ser
   context.fetch = async () => new Response("busy", { status: 503 });
   assert.equal(await fire("fetch"), "/index.html");
   context.fetch = async () => new Response("updated");
-  assert.equal(await (await fire("fetch")).text(), "updated");
+  assert.equal(await fire("fetch"), "/index.html");
+});
+test("fall back to the network if the cache is unavailable", async () => {
+  const { context, fire } = harness();
+  context.fetch = async () => new Response("online");
+  context.caches.match = async () => {
+    throw new Error("storage unavailable");
+  };
+  assert.equal(await (await fire("fetch")).text(), "online");
 });
 test("only handle game resources on this origin", () => {
   const { fire } = harness();

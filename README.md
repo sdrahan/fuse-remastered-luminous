@@ -32,6 +32,10 @@ The part after `#cascade=` contains the move. Keep it intact. No replay is uploa
 
 Open the production build once online. Check **How to play** for **Ready offline** and **Autosave on**. The first download includes the music and artwork. On supported browsers, choose **Install Fuse** in Help or use the browser’s home-screen option. Installation is optional.
 
+Updates download in the background. When Help shows **Update ready on next launch**, close all Fuse tabs and app windows, then reopen the game.
+
+Play in one tab at a time. If another tab changes your save, choose **Open latest game** to resume it. Fuse keeps a local recovery copy of the last settled turn when space permits. If autosave is unavailable, you can still play, but progress may be lost when you leave.
+
 Return to the same address in the same browser profile. Clearing site data removes saves and records. Browser storage eviction may require reconnecting to refresh the offline copy.
 
 ## Local development

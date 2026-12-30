@@ -1,10 +1,5 @@
-import {
-  afterDrop,
-  afterRotation,
-  hintFor,
-  type Introduction,
-  type Input,
-} from "./intro";
+import { key, openSession, type Session } from "./session";
+import { afterDrop, afterRotation, hintFor, type Input } from "./intro";
 import { cascadePrefix, decodeCascade } from "./cascade";
 import { copyControl } from "./share";
 import { lakeEnabled, setLakeMotion, setPanorama } from "./landscape";
@@ -14,24 +9,14 @@ import {
   initialRecords,
   discoveries,
   initialRun,
-  type Run,
   recordTurn,
-  type Records,
   type Highlight,
 } from "./records";
 import { mix, wake, rotateCue } from "./audio";
 import { gesture } from "./gesture";
 import "@fontsource-variable/outfit/index.css";
 import "./style.css";
-import {
-  center,
-  drop,
-  move,
-  rotate,
-  start,
-  type Game,
-  type Aim,
-} from "./engine";
+import { center, drop, move, rotate, start } from "./engine";
 import { eclipseDemo } from "./eclipse";
 import {
   spectrum,
@@ -52,18 +37,6 @@ import {
   stats,
 } from "./view";
 
-type Session = {
-  game: Game;
-  best: number;
-  aim: Aim;
-  sound: boolean;
-  music?: boolean;
-  musicLevel?: number;
-  effectsLevel?: number;
-  records?: Records;
-  run?: Run;
-  intro?: Introduction;
-};
 const shared = location.hash.startsWith(cascadePrefix);
 const incoming = shared ? decodeCascade(location.hash) : undefined;
 // A pasted fragment can navigate within the same document. Re-enter through
@@ -71,16 +44,9 @@ const incoming = shared ? decodeCascade(location.hash) : undefined;
 window.addEventListener("hashchange", () => {
   if (shared || location.hash.startsWith(cascadePrefix)) location.reload();
 });
-const key = "fuse.luminous.v1";
+
 const fresh = (intro = false) =>
   start(crypto.getRandomValues(new Uint32Array(1))[0], intro);
-function load(): Session | undefined {
-  try {
-    const data = JSON.parse(localStorage.getItem(key) ?? "null");
-    if (data?.game?.blocks && data.aim && data.game.next?.length === 2)
-      return data;
-  } catch {}
-}
 function newPlayer(): Session {
   return {
     game: fresh(true),
@@ -90,7 +56,8 @@ function newPlayer(): Session {
     intro: { step: "drop", rotated: false },
   };
 }
-const savedSession = load();
+const storage = openSession(() => localStorage, newPlayer);
+const savedSession = storage.session;
 let {
   game,
   best,
@@ -105,30 +72,63 @@ let {
 } = savedSession ?? newPlayer();
 let surpassedBest = game.score > 0 && game.score === best;
 let saved = false;
+const notice = el("saveNotice") as HTMLDialogElement;
+let outdated = false;
+function warn(title: string, message: string, reload = false) {
+  outdated = reload;
+  el("saveTitle").textContent = title;
+  el("saveMessage").textContent = message;
+  el("saveAction").textContent = reload ? "Open latest game" : "Continue";
+  if (!notice.open) notice.showModal();
+}
+notice.oncancel = (e) => {
+  if (outdated) e.preventDefault();
+};
+notice.onclose = () => {
+  if (outdated) location.reload();
+};
+function changed() {
+  warn(
+    "Game changed",
+    "Your saved game changed in another tab. Open the latest game to continue here.",
+    true,
+  );
+}
+if (!shared) {
+  const check = () => {
+    if (storage.changed()) changed();
+  };
+  window.addEventListener("storage", (e) => {
+    if (e.key === key || e.key === null) check();
+  });
+  window.addEventListener("pageshow", check);
+}
+let warned = false;
 function save() {
-  if (shared) return;
-  try {
-    localStorage.setItem(
-      key,
-      JSON.stringify({
-        game,
-        best,
-        aim,
-        sound,
-        music,
-        musicLevel,
-        effectsLevel,
-        records,
-        run,
-        intro,
-      }),
+  if (shared || outdated) return;
+  const result = storage.save({
+    game,
+    best,
+    aim,
+    sound,
+    music,
+    musicLevel,
+    effectsLevel,
+    records,
+    run,
+    intro,
+  });
+  saved = result === "saved";
+  if (result === "changed") changed();
+  if (result === "unavailable" && !warned) {
+    warned = true;
+    warn(
+      "Autosave unavailable",
+      "You can keep playing. Changes may be lost when you leave this page. Check your browser’s storage settings or free up space.",
     );
-    saved = true;
-  } catch {
-    saved = false;
   }
 }
-const dialog = document.querySelector("dialog")!;
+const dialog = el("gameDialog") as HTMLDialogElement;
 let busy = false;
 let input: Input = matchMedia("(pointer: coarse)").matches ? "touch" : "mouse";
 function updateHint() {
@@ -508,28 +508,45 @@ async function play() {
   best = Math.max(best, game.score);
   aim = center;
   save();
-  await resolveTurn(
-    turn,
-    unlocked,
-    prior,
-    firstCascade ? "firstCascade" : undefined,
-    firsts,
-  );
-  if (!surpassedBest && best > prior) {
-    surpassedBest = true;
-    if (prior > 0) celebrateBest();
+  try {
+    await resolveTurn(
+      turn,
+      unlocked,
+      prior,
+      firstCascade ? "firstCascade" : undefined,
+      firsts,
+    );
+    if (!surpassedBest && best > prior) {
+      surpassedBest = true;
+      if (prior > 0) celebrateBest();
+    }
+  } catch (error) {
+    // The turn is already committed. Redraw it without repeating scoring.
+    console.warn("Turn animation interrupted", error);
+    display(game, aim, best);
+    updateHint();
+    return;
+  } finally {
+    busy = false;
+    if (game.over && !outdated) modal("over");
   }
-  if (game.over) modal("over");
-  else {
+  if (!game.over && !outdated) {
     if (mouseColumn !== undefined) aim = move(center, mouseColumn - 1);
     spawn(game, aim);
     updateHint();
     save();
   }
-  busy = false;
 }
 function action(key: string, x?: number) {
-  if (busy || dialog.open || game.over || board.inert) return;
+  if (
+    busy ||
+    dialog.open ||
+    notice.open ||
+    outdated ||
+    game.over ||
+    board.inert
+  )
+    return;
   if (key !== "aim") wake();
   const old = aim;
   if (key === "ArrowDown" || key === " ") {
@@ -552,7 +569,7 @@ document.addEventListener("click", (event) => {
     event.target.closest("button")?.blur();
 });
 window.onkeydown = (e) => {
-  if (shared || e.isComposing) return;
+  if (shared || notice.open || outdated || e.isComposing) return;
   const lakeKey =
     e.key.toLowerCase() === "l" && !e.ctrlKey && !e.metaKey && !e.altKey;
   if (!back.hidden) {
@@ -598,6 +615,13 @@ document
   });
 const field = el("play");
 let touch: { id: number; input: ReturnType<typeof gesture> } | undefined;
+function cancelInput() {
+  touch = undefined;
+  mouseColumn = undefined;
+}
+window.addEventListener("blur", cancelInput);
+document.addEventListener("visibilitychange", cancelInput);
+window.addEventListener("resize", cancelInput);
 function track(e: PointerEvent) {
   useInput("mouse");
   const rect = field.getBoundingClientRect();
@@ -642,8 +666,9 @@ function trackTouch(e: PointerEvent) {
 }
 field.onpointerup = (e) => {
   if (touch?.id === e.pointerId) {
+    const gesture = touch.input;
     trackTouch(e);
-    if (touch.input.release() === "rotate") action("ArrowUp");
+    if (gesture.release() === "rotate") action("ArrowUp");
     touch = undefined;
   }
 };
@@ -659,8 +684,20 @@ if (shared) {
   display(game, aim, best);
   if (!savedSession) welcome();
   updateHint();
-  save();
   if (game.over) modal("over");
+  save();
+  if (storage.recovered && saved) {
+    if (storage.restoredCheckpoint)
+      warn(
+        "Game restored",
+        "Your latest save was unreadable. We restored the last available checkpoint on this device.",
+      );
+    else
+      warn(
+        "Game unavailable",
+        "Your saved board could not be read and no checkpoint was available. A new game has started.",
+      );
+  }
 }
 
 void prepareOffline();

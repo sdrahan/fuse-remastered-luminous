@@ -276,8 +276,9 @@ function cirrus(c: CanvasRenderingContext2D) {
 const ribbon = document.createElement("canvas");
 ribbon.width = 384;
 ribbon.height = 192;
-const rays = ribbon.getContext("2d")!;
+const rays = ribbon.getContext("2d");
 function curtain(c: CanvasRenderingContext2D, strength: number) {
+  if (!rays) return;
   const { width: steps, height: h } = ribbon;
   const base = h * (scene.cloud + 0.01);
   const span = h * 0.36;

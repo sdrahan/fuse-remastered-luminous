@@ -120,13 +120,22 @@
         </div>
       </footer>
     </main>
-    <dialog aria-labelledby="title">
+    <dialog id="gameDialog" aria-labelledby="title">
       <h2 id="title"></h2>
       <div id="copy"></div>
       <form method="dialog">
         <button id="cancel">Cancel</button
         ><button id="confirm" value="new">Restart</button>
       </form>
+    </dialog>
+    <dialog
+      id="saveNotice"
+      aria-labelledby="saveTitle"
+      aria-describedby="saveMessage"
+    >
+      <h2 id="saveTitle"></h2>
+      <p id="saveMessage"></p>
+      <form method="dialog"><button id="saveAction"></button></form>
     </dialog>
     <template id="options">
       <div class="volume">

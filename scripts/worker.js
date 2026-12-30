@@ -13,7 +13,8 @@ self.addEventListener("install", (event) => {
             new Request(path, { integrity, cache: "reload" }),
         ),
       );
-      await self.skipWaiting();
+      // Let the browser activate this build after the old tabs close.
+      // An active player may still need files from the previous package.
     })(),
   );
 });
@@ -46,15 +47,7 @@ self.addEventListener("fetch", (event) => {
       const saved = await caches
         .match(path, { cacheName: current })
         .catch(() => undefined);
-      // Prefer the latest HTML when online so a reload can pick up a new build.
-      if (saved && request.mode === "navigate") {
-        try {
-          const response = await fetch(request, {
-            signal: AbortSignal.timeout(1500),
-          });
-          if (response.ok) return response;
-        } catch {}
-      }
+      // Serve HTML and its hashed assets from the same complete package.
       return saved ?? fetch(request);
     })(),
   );

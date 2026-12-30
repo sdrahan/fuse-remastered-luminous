@@ -26,6 +26,17 @@ export async function prepareOffline() {
     const registration = await navigator.serviceWorker.register("/sw.js", {
       updateViaCache: "none",
     });
+    function checkUpdate() {
+      if (registration.waiting && registration.active) {
+        status = "Update ready on next launch";
+        update();
+      }
+    }
+    function followInstall() {
+      registration.installing?.addEventListener("statechange", checkUpdate);
+    }
+    registration.addEventListener("updatefound", followInstall);
+    followInstall();
     const worker = registration.installing;
     if (worker && !registration.active) {
       worker.addEventListener("statechange", () => {
@@ -37,6 +48,7 @@ export async function prepareOffline() {
     }
     await navigator.serviceWorker.ready;
     status = "Ready offline";
+    checkUpdate();
   } catch {
     status = "Offline play unavailable";
   }

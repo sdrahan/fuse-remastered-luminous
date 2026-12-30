@@ -865,6 +865,7 @@ dialog.help {
 }
 .availability {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
   color: #cac5f2;
