@@ -11,6 +11,7 @@ import { motionButton, setPanorama } from "./landscape";
 import { offlineInfo, prepareOffline } from "./offline";
 import {
   initialRecords,
+  discoveries,
   initialRun,
   type Run,
   recordTurn,
@@ -371,6 +372,7 @@ async function resolveTurn(
   unlocked: number,
   prior: number,
   mode?: "Replay" | "Preview" | "firstCascade",
+  firsts: ReturnType<typeof discoveries> = [],
 ) {
   const demo = mode === "Replay" || mode === "Preview";
   await fall(turn.landed);
@@ -387,9 +389,16 @@ async function resolveTurn(
         " · +" +
         gain.toLocaleString("en-US");
     }
-    await fuse(wave, i + 1, unlocked, mode === "firstCascade" && i === 1);
+    const first = firsts[i];
+    await fuse(
+      wave,
+      i + 1,
+      unlocked,
+      mode === "firstCascade" && i === 1,
+      first,
+    );
     unlocked = wave.unlocked;
-    stats(wave, demo ? prior : Math.max(prior, wave.score));
+    stats(wave, demo ? prior : Math.max(prior, wave.score), first);
     if (demo) await pause(360);
   }
 }
@@ -400,6 +409,7 @@ async function play() {
   const turn = drop(game, aim);
   const firstCascade = !!intro && turn.waves.length >= 2;
   intro = afterDrop(intro, turn.waves);
+  const firsts = discoveries(turn.waves, records.highest);
   records = recordTurn(records, game, aim, turn);
   run.stats = recordTurn(run.stats, game, aim, turn);
   game = turn.game;
@@ -412,6 +422,7 @@ async function play() {
     unlocked,
     prior,
     firstCascade ? "firstCascade" : undefined,
+    firsts,
   );
   if (!surpassedBest && best > prior) {
     surpassedBest = true;

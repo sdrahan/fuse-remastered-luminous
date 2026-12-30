@@ -108,7 +108,7 @@ svg {
 [aria-pressed="true"] .mute {
   display: none;
 }
-[aria-pressed="false"] svg path:first-child {
+nav [aria-pressed="false"] svg path:first-child {
   opacity: 0.5;
 }
 @media (hover: hover) {
@@ -1222,5 +1222,103 @@ dialog.finale {
       opacity: 0;
       translate: 0 5px;
     }
+  }
+}
+
+.bloom {
+  position: absolute;
+  inset: -25%;
+  background: radial-gradient(
+    circle,
+    transparent 37%,
+    var(--light) 48%,
+    transparent 70%
+  );
+  filter: blur(0.08em);
+  pointer-events: none;
+}
+.piece.newBlack {
+  z-index: 2;
+}
+.bloom.prism {
+  background: conic-gradient(#93fff7, #b69aff, #ff89cc, #ffe6bc, #93fff7);
+  mask-image: radial-gradient(
+    circle,
+    transparent 42%,
+    black 47%,
+    #0007 54%,
+    transparent 68%
+  );
+  filter: blur(0.025em);
+}
+.inward {
+  position: absolute;
+  width: 0.49em;
+  height: 0.025em;
+  transform-origin: left;
+  background: linear-gradient(90deg, white, #c8afff80, transparent);
+  box-shadow: 0 0 0.11em #eacaff70;
+  z-index: 3;
+  pointer-events: none;
+}
+.birth {
+  background: radial-gradient(white 22%, #c9ddff 55%, #ffaaef);
+}
+.collection button {
+  min-width: 0;
+  background: none;
+  border: 0;
+  border-radius: 22%;
+  position: relative;
+}
+.collection button:before {
+  content: "";
+  position: absolute;
+  inset: -5px -2px;
+}
+.collection button .tile {
+  width: 100%;
+  font-size: clamp(17px, 7vw, 34px);
+}
+.collection button[aria-pressed="true"] {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.collection button:focus-visible {
+  outline: 2px solid #ffe199;
+  outline-offset: 3px;
+}
+.colorDetail {
+  display: flex;
+  gap: 0.7em;
+  align-items: center;
+  margin: 14px 0 0;
+  padding: 0.55em 0.8em;
+  border-radius: 14px;
+  background: #0b0b283d;
+}
+.colorDetail .tile {
+  width: 2.1em;
+}
+.colorDetail b {
+  font-weight: 500;
+}
+.colorDetail span {
+  margin-left: auto;
+  font-size: 0.88em;
+  color: #d4cbef;
+}
+@media (max-height: 650px) {
+  .records .colorDetail {
+    margin-top: 9px;
+    padding: 0.32em 0.6em;
+  }
+  .records .recordLabel,
+  .records form,
+  .records .share {
+    margin-top: 10px;
+  }
+  .records .figures {
+    padding: 7px 0;
   }
 }

@@ -1,4 +1,4 @@
-import { drop, type Game, type Aim } from "./engine.ts";
+import { drop, type Game, type Aim, type Wave, type Block } from "./engine.ts";
 
 export type Highlight = {
   before: Game;
@@ -61,3 +61,20 @@ export function initialRun(game: Game, best: number) {
   };
 }
 export type Run = ReturnType<typeof initialRun>;
+
+// Live play climbs one tier at a time. If two groups both create a new
+// color, only the first anchor in engine order leads the celebration.
+export function discoveries(
+  waves: Wave[],
+  highest: number,
+): (Block | undefined)[] {
+  return waves.map((wave) => {
+    let leader: Block | undefined;
+    for (const { result, group } of wave.merges) {
+      if (group[0].tier === 10 || result.tier <= highest) continue;
+      highest = result.tier;
+      leader = result;
+    }
+    return leader;
+  });
+}

@@ -18,6 +18,8 @@ At game over, replay the longest chain from that run. Higher points break ties. 
 
 Open **Best** to see personal records and replay your longest chain. The replay shows each wave’s points, then returns to your board. Records stay on this browser across restarts.
 
+The first time you fuse a new color, the board and lake celebrate it. Select a discovered color under **Best** to hear its tone and see its base value. Discoveries stay in this browser’s local records. Replays and previews leave them untouched.
+
 ## Share a cascade
 
 Choose **Copy replay link** at game over for the run’s highlight, or under **Best** for the all-time longest chain. Anyone with the link can watch that drop and replay it. **Open game** returns them to their own save. If automatic copying is unavailable, select the displayed link and copy it manually.

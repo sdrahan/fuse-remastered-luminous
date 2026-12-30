@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { center, drop, start, rotate } from "../src/engine.ts";
-import { initialRecords, initialRun, recordTurn } from "../src/records.ts";
+import {
+  discoveries,
+  initialRecords,
+  initialRun,
+  recordTurn,
+} from "../src/records.ts";
 import { eclipseDemo } from "../src/eclipse.ts";
 
 test("older runs retain known progress without inventing play history", () => {
@@ -127,4 +132,64 @@ test("legacy scored games mark the recap incomplete and never borrow a lifetime 
   assert.equal(run.stats.highest, 2);
   assert.equal(run.stats.highlight, undefined);
   assert.equal(run.previousBest, game.score);
+});
+
+test("first discoveries belong to a live turn and survive reload and restart", () => {
+  const before = start(8, true);
+  const turn = drop(before, center);
+  const initial = initialRecords(before);
+  const first = discoveries(turn.waves, initial.highest);
+  assert.equal(first[0], turn.waves[0].merges[0].result);
+  assert.equal(first[0]?.tier, 2);
+  const saved = JSON.parse(
+    JSON.stringify(recordTurn(initial, before, center, turn)),
+  );
+  const next = start(41);
+  next.blocks = [{ id: next.serial++, x: 2, y: 0, tier: 1 }];
+  const again = drop(next, center);
+  assert.equal(again.game.unlocked, 2);
+  assert.deepEqual(discoveries(again.waves, saved.highest), [undefined]);
+  assert.equal(initial.highest, 1);
+});
+
+test("simultaneous births have only one leading tile", () => {
+  const game = start(42);
+  game.unlocked = 3;
+  game.pair = [3, 3];
+  // Separate the two columns with different base heights.
+  game.blocks = [
+    { x: 2, y: 0, tier: 3, id: 0 },
+    { x: 2, y: 1, tier: 3, id: 1 },
+    ...[2, 1, 2, 3, 3].map((tier, y) => ({ x: 3, y, tier, id: y + 2 })),
+  ];
+  game.serial = 7;
+  const { waves } = drop(game, center);
+  assert.equal(waves[0].merges.length, 2);
+  assert.equal(discoveries(waves, 3)[0], waves[0].merges[0].result);
+});
+
+test("the first Black comes from Pink and a later Eclipse cannot rediscover it", () => {
+  const game = start(42);
+  game.unlocked = 9;
+  game.pair = [9, 1];
+  game.blocks = [0, 1].map((y) => ({ x: 2, y, tier: 9, id: game.serial++ }));
+  const before = initialRecords(game);
+  const turn = drop(game, center);
+  const first = discoveries(turn.waves, before.highest);
+  assert.equal(first[0]?.tier, 10);
+  const saved = recordTurn(before, game, center, turn);
+  assert.equal(saved.highest, 10);
+  assert.equal(saved.eclipses, 0);
+  const eclipse = eclipseDemo().turn;
+  assert.deepEqual(discoveries(eclipse.waves, saved.highest), [
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  assert.deepEqual(
+    discoveries(eclipse.waves, 7).map((b) => b?.tier),
+    [8, 9, 10, undefined],
+  );
+  assert.deepEqual(discoveries([eclipse.waves.at(-1)!], 9), [undefined]);
 });

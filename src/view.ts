@@ -1,7 +1,13 @@
 import type { hintFor } from "./intro";
 import { illuminate } from "./landscape";
 import type { Records, Run, Highlight } from "./records";
-import { shine, eclipseCue } from "./audio";
+import {
+  shine,
+  eclipseCue,
+  gatherLight,
+  discoveryCue,
+  sampleColor,
+} from "./audio";
 import { points, drop } from "./engine";
 const colors = [
   "Coral",
@@ -180,7 +186,11 @@ export function display(game: Game, aim: Aim, best: number) {
   if (!game.over) spawn(game, aim);
   else el("next").replaceChildren(...game.next.map(tile));
 }
-export function stats(game: Pick<Game, "score" | "unlocked">, best: number) {
+export function stats(
+  game: Pick<Game, "score" | "unlocked">,
+  best: number,
+  first?: Block,
+) {
   el("scoreboard").classList.toggle("long", best >= 100000);
   if (
     game.score &&
@@ -207,6 +217,8 @@ export function stats(game: Pick<Game, "score" | "unlocked">, best: number) {
       if (i >= game.unlocked) {
         node.classList.add("locked");
         node.replaceChildren();
+      } else if (first?.tier === i + 1) {
+        awaken(node, first);
       } else if (i >= old)
         void animate(
           node,
@@ -364,11 +376,104 @@ function burst(b: Block, gain: number, depth: number) {
     ).then(() => dot.remove());
   }
 }
+// A discovery belongs to the result tile. Its halo follows any subsequent
+// fall, and disappears with the tile if it immediately fuses again.
+function radiate(node: HTMLElement, tier: number) {
+  if (reduced.matches) return;
+  const bloom = document.createElement("i");
+  bloom.className = tier === 10 ? "bloom prism" : "bloom";
+  node.prepend(bloom);
+  if (tier === 10) node.classList.add("newBlack");
+  void animate(
+    bloom,
+    [
+      { opacity: 0, scale: 0.6, rotate: "-50deg" },
+      { opacity: 1, scale: 1.55, offset: 0.29 },
+      { opacity: 0.72, scale: 1.13, offset: 0.65 },
+      { opacity: 0, scale: 1.55, rotate: "65deg" },
+    ],
+    tier === 10 ? 2300 : 650 + 85 * tier,
+  ).then(() => {
+    bloom.remove();
+    node.classList.remove("newBlack");
+  });
+}
+
+// Before the first Black appears, draw light from the edges of the board.
+// The Eclipse has a different silhouette and consumes the entire field.
+function blackPrelude(anchor: Block) {
+  gatherLight();
+  if (reduced.matches) return;
+  const shade = document.createElement("i");
+  shade.className = "shadow";
+  el("lake").after(shade);
+  void animate(
+    shade,
+    [{ opacity: 0 }, { opacity: 0.78, offset: 0.46 }, { opacity: 0 }],
+    1600,
+  ).then(() => shade.remove());
+  for (let i = 0; i < 24; i++) {
+    const ray = document.createElement("i");
+    ray.className = "inward";
+    position(ray, { ...anchor, x: anchor.x + 0.5, y: anchor.y + 0.5 });
+    const theta = i * 137.5;
+    const start =
+      "rotate(" + theta + "deg) translateX(" + (1.35 + (i % 6) * 0.41) + "em)";
+    const end = "rotate(" + (theta + 30) + "deg) translateX(0)";
+    board.append(ray);
+    void animate(
+      ray,
+      [
+        { transform: start, opacity: 0 },
+        { opacity: 0.85, offset: 0.56 },
+        { transform: end, opacity: 0 },
+      ],
+      650 + (i % 5) * 30,
+      "ease-in",
+    ).then(() => ray.remove());
+  }
+  const spark = document.createElement("i");
+  spark.className = "spark birth";
+  position(spark, anchor);
+  board.append(spark);
+  void animate(
+    spark,
+    [
+      { scale: 0, opacity: 0 },
+      { scale: 0.22, opacity: 1, offset: 0.56 },
+      { scale: 1.65, opacity: 1, offset: 0.7 },
+      { scale: 0.25, opacity: 0 },
+    ],
+    1150,
+  ).then(() => spark.remove());
+}
+
+function awaken(slot: HTMLElement, first: Block) {
+  if (reduced.matches) return;
+  const color =
+    first.tier === 10 ? "#eceaff" : "#" + palette[first.tier - 1][0];
+  void animate(
+    slot,
+    [
+      { scale: 0.4, opacity: 0.2 },
+      {
+        scale: 1.35,
+        opacity: 1,
+        filter: "brightness(1.7) drop-shadow(0 0 9px " + color + ")",
+        offset: 0.42,
+      },
+      { scale: 1, filter: "none" },
+    ],
+    650 + first.tier * 42,
+  );
+}
+
 export async function fuse(
   wave: Wave,
   depth: number,
   previous: number,
   firstCascade = false,
+  first?: Block,
 ) {
   const black = wave.merges[0].group[0].tier === 10;
   const unlock = wave.unlocked > previous;
@@ -376,11 +481,14 @@ export async function fuse(
     a.result.tier >= b.result.tier ? a : b,
   ).result;
   if (black) eclipse(wave.merges[0].result);
+  if (first?.tier === 10) blackPrelude(first);
   if ((depth > 1 && !firstCascade) || black)
     announce(black ? "Eclipse" : "Chain " + depth, wave.merges[0].result.tier);
 
   await Promise.all(
     wave.merges.map(async ({ group, result, gain }) => {
+      const debut = result === first;
+      const birth = debut && result.tier === 10;
       await Promise.all(
         group.map(async (b) => {
           const node = pieces.get(b.id)!;
@@ -422,23 +530,40 @@ export async function fuse(
                       "%) scale(.26)",
                   },
                 ],
-            black ? 850 : 260,
+            black ? 850 : birth ? 620 : 260,
             "ease-in",
           );
           node.remove();
           pieces.delete(b.id);
         }),
       );
-      if (black && !reduced.matches)
-        await new Promise((resolve) => setTimeout(resolve, 240));
+      if ((black || birth) && !reduced.matches)
+        await new Promise((resolve) => setTimeout(resolve, birth ? 175 : 240));
       const node = add(result);
       const discovery = unlock && result.tier === wave.unlocked;
       if (result === brightest)
-        illuminate("#" + palette[result.tier - 1][0], depth, discovery, black);
-      if (discovery || depth > 1) ripple(result);
-      if (firstCascade && !black && result === brightest)
+        illuminate(
+          "#" + palette[result.tier - 1][0],
+          depth,
+          discovery,
+          black,
+          first?.tier,
+        );
+      if (discovery || depth > 1) ripple(result, debut);
+      if (debut) {
+        radiate(node, result.tier);
+        discoveryCue(result.tier, result.x);
+        const name = colors[result.tier - 1];
+        announce(
+          firstCascade && !birth
+            ? name + " · Cascade 3×"
+            : name + " discovered",
+          result.tier,
+          birth ? 2600 : 1400 + result.tier * 90,
+        );
+      } else if (!first && firstCascade && !black && result === brightest)
         announce("First cascade · 3×", result.tier, 1750);
-      else if (discovery && !firstCascade)
+      else if (!first && discovery && !firstCascade)
         announce(colors[result.tier - 1] + " unlocked", result.tier);
       shine(result.tier, result.x, depth, discovery);
       burst(result, gain, depth);
@@ -449,7 +574,15 @@ export async function fuse(
           { scale: "1.18", offset: 0.65 },
           { scale: "1", filter: "brightness(1)" },
         ],
-        black ? 540 : discovery ? 275 : 190,
+        black
+          ? 540
+          : birth
+            ? 760
+            : debut
+              ? 290 + result.tier * 19
+              : discovery
+                ? 275
+                : 190,
       );
     }),
   );
@@ -539,18 +672,20 @@ function announce(text: string, tier: number, ms = 950) {
     ms,
   );
 }
-function ripple(b: Block) {
+function ripple(b: Block, debut: boolean) {
   if (reduced.matches) return;
+  const tint =
+    debut && b.tier === 10 ? "#c3dfff" : "#" + palette[b.tier - 1][0];
+  const alpha = debut ? (62 + b.tier * 6).toString(16) : "40";
   Array.from(grid.children).forEach((cell, i) => {
     const distance = Math.hypot((i % 6) - b.x, 6 - Math.floor(i / 6) - b.y);
-    const tint = "#" + palette[b.tier - 1][0];
     cell.animate(
       [
         { backgroundColor: tint + "00" },
-        { backgroundColor: tint + "40", offset: 0.2 },
+        { backgroundColor: tint + alpha, offset: 0.2 },
         { backgroundColor: tint + "00" },
       ],
-      { duration: 450, delay: distance * 58 },
+      { duration: debut ? 400 + b.tier * 30 : 450, delay: distance * 58 },
     );
   });
 }
@@ -632,12 +767,52 @@ export function recordSheet(records: Records, best: number) {
  <div class="recordLabel">Colors reached <span>${fmt(highest)} / 10</span></div>`;
   const row = document.createElement("div");
   row.className = "collection";
+  row.setAttribute("role", "group");
+  row.setAttribute(
+    "aria-label",
+    "Select a discovered color to hear its tone and see its value",
+  );
+  const detail = document.createElement("div");
+  detail.className = "colorDetail";
+  detail.role = "status";
+  function select(index: number) {
+    Array.from(row.querySelectorAll("button")).forEach((btn, i) =>
+      btn.setAttribute("aria-pressed", String(i === index)),
+    );
+    const icon = tile(index + 1);
+    const name = document.createElement("b");
+    name.textContent = colors[index];
+    name.style.color = index === 9 ? "#fff" : "#" + palette[index][0];
+    const value = document.createElement("span");
+    value.textContent = fmt(points[index]) + " pts per block";
+    detail.replaceChildren(icon, name, value);
+  }
   palette.forEach((_, i) => {
-    const slot = i < highest ? tile(i + 1) : document.createElement("div");
-    slot.title = i < highest ? colors[i] : "Undiscovered";
-    row.append(slot);
+    if (i >= highest) {
+      const lock = document.createElement("div");
+      lock.title = "Undiscovered";
+      row.append(lock);
+      return;
+    }
+    const button = document.createElement("button");
+    button.autofocus = i === highest - 1;
+    button.setAttribute("aria-label", colors[i]);
+    button.title = colors[i];
+    button.append(tile(i + 1));
+    button.onclick = () => {
+      select(i);
+      sampleColor(i + 1);
+      if (!reduced.matches)
+        void animate(
+          detail.firstElementChild!,
+          [{ scale: 0.72 }, { scale: 1.13 }, { scale: 1 }],
+          330,
+        );
+    };
+    row.append(button);
   });
-  sheet.append(row);
+  select(highest - 1);
+  sheet.append(row, detail);
   const chain = document.createElement("div");
   chain.className = "highlight";
   const title = document.createElement("div");

@@ -88,7 +88,13 @@ const ice = glow("#aacbff"),
   gold = glow("#ffbe57"),
   rose = glow("#ff9de1");
 let echo:
-  | { start: number; color: string; glow: HTMLCanvasElement; intensity: number }
+  | {
+      start: number;
+      color: string;
+      glow: HTMLCanvasElement;
+      intensity: number;
+      prism: boolean;
+    }
   | undefined;
 let meteorAt = 4,
   meteorX = 0.77,
@@ -99,19 +105,27 @@ export function illuminate(
   depth: number,
   discovered: boolean,
   eclipse: boolean,
+  firstTier = 0,
 ) {
   if (!enabled || reduced.matches || !ctx) return;
   if (depth < 2 && !discovered && !eclipse) return;
-  const hue = eclipse ? "#96fbea" : color;
+  const hue = eclipse ? "#96fbea" : firstTier === 10 ? "#bdbaff" : color;
   echo = {
     start: t + (eclipse ? 0.3 : 0),
     color: hue,
     glow: glow(hue),
-    intensity: eclipse
-      ? 1
-      : Math.min(0.78, 0.14 * depth + (discovered ? 0.14 : 0)),
+    prism: firstTier === 10,
+    intensity: firstTier
+      ? 0.5 + firstTier * 0.05
+      : eclipse
+        ? 1
+        : Math.min(0.78, 0.14 * depth + (discovered ? 0.14 : 0)),
   };
-  if (depth >= 3 || eclipse) meteorAt = t + (eclipse ? 0.85 : 0.22);
+  if (firstTier >= 7) {
+    meteorX = 0.92;
+    meteorY = 0.075;
+    meteorAt = t + 0.35;
+  } else if (depth >= 3 || eclipse) meteorAt = t + (eclipse ? 0.85 : 0.22);
 }
 function light(
   c: CanvasRenderingContext2D,
@@ -298,7 +312,14 @@ function curtain(c: CanvasRenderingContext2D, strength: number) {
   if (echo && strength) {
     rays.globalCompositeOperation = "source-in";
     rays.globalAlpha = 1;
-    rays.fillStyle = echo.color;
+    if (echo.prism) {
+      const prism = rays.createLinearGradient(0, 0, steps, 0);
+      prism.addColorStop(0, "#85ffec");
+      prism.addColorStop(0.42, "#ba9bff");
+      prism.addColorStop(0.72, "#ff9ace");
+      prism.addColorStop(1, "#86deff");
+      rays.fillStyle = prism;
+    } else rays.fillStyle = echo.color;
     rays.fillRect(0, 0, steps, h);
     rays.globalCompositeOperation = "source-over";
     c.globalAlpha = strength * 0.45;
