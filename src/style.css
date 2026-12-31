@@ -325,7 +325,8 @@ section div + div strong {
   box-shadow: 0 0 0.14em var(--light);
 }
 footer {
-  bottom: 0;
+  /* Bring controls one fifth closer, accounting for the board rim and button height. */
+  bottom: max(0px, calc(0.2 * (1.14 * var(--s) - 2.036em)));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -466,6 +467,8 @@ form button:last-child {
     margin: 0;
   }
   footer {
+    /* Keep room for the interactive color strip between board and buttons. */
+    bottom: max(0px, min(calc(0.14 * var(--s)), calc(1.81 * var(--s) - 54px)));
     font-size: 0.25em;
     gap: 0.9em;
   }
@@ -656,16 +659,6 @@ dialog.guide {
   }
   .spectrum {
     margin: 16px 0;
-  }
-}
-@media (min-aspect-ratio: 11/10) {
-  #guide:after {
-    content: "›";
-    position: absolute;
-    right: 10px;
-    top: 5px;
-    color: #e4daff;
-    font-size: 1.45em;
   }
 }
 #bestBox {

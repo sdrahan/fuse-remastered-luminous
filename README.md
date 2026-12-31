@@ -28,7 +28,7 @@ Settings → Language switches between Automatic, English and Deutsch without re
 
 ## Share a cascade
 
-Choose **Copy replay link** at game over for the run’s highlight, or under **Best** for the all-time longest chain. Anyone with the link can watch that drop and replay it. **Open game** returns them to their own save. If automatic copying is unavailable, select the displayed link and copy it manually.
+Choose **Copy link to this move** at game over for the run’s highlight, or under **Best** for the all-time longest chain. Anyone with the link can watch that drop and replay it. **Open game** returns them to their own save. If automatic copying is unavailable, select the displayed link and copy it manually.
 
 The part after `#cascade=` contains the move. Keep it intact. No replay is uploaded. Links from localhost work only on the same device while the preview is available. A recipient on another device needs a reachable copy of the game at the linked address.
 

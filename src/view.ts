@@ -842,7 +842,7 @@ export function runSheet(
     button.className = "runReplay";
     button.onclick = replay;
     const { depth, gain } = highlight;
-    button.innerHTML = `<span>${depth === 1 ? tr.replayFusion : tr.replayChain}<small>${fmt(depth)} ${depth === 1 ? tr.wave : tr.waves} · +${fmt(gain)}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6"/></svg>`;
+    button.innerHTML = `<span>${depth === 1 ? tr.replayBest : tr.replayLongest}<small>${fmt(depth)} ${depth === 1 ? tr.wave : tr.waves} · +${fmt(gain)}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6"/></svg>`;
     button.prepend(waveStrip(highlight));
     sheet.append(button);
   }
