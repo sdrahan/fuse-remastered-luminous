@@ -22,7 +22,7 @@ export function gesture(x: number, y: number, step: number) {
       if (columns) {
         x += columns * step;
         anchorX = nextX;
-        y = nextY;
+        y = Math.max(startY - slop, nextY);
         return columns;
       }
     },

@@ -240,6 +240,11 @@ function showShared(watched = false) {
 }
 dialog.oncancel = (e) => {
   if (shared) return;
+  if (!el("privacyNote").hidden) {
+    e.preventDefault();
+    el("privacy").click();
+    return;
+  }
   if (game.over && dialog.className !== "records") e.preventDefault();
 };
 dialog.onclose = () => {
@@ -309,6 +314,23 @@ function openSettings() {
   el("copy").replaceChildren(
     (el("options") as HTMLTemplateElement).content.cloneNode(true),
   );
+  const privacy = el("privacy");
+  function showPrivacy(open: boolean) {
+    el("privacyNote").hidden = !open;
+    el("copy").hidden = open;
+    el("title").textContent = open ? tr.privacy : tr.settings;
+    privacy.textContent = open ? tr.back : tr.privacy;
+    dialog.scrollTop = 0;
+  }
+  privacy.onclick = () => showPrivacy(el("privacyNote").hidden);
+  dialog.addEventListener(
+    "close",
+    () => {
+      el("copy").hidden = false;
+      el("privacyNote").hidden = true;
+    },
+    { once: true },
+  );
   const language = el("language") as HTMLSelectElement;
   language.value = preference;
   const labels: Array<() => void> = [];
@@ -353,7 +375,7 @@ function openSettings() {
     contrast = input("contrast"),
     ambient = input("ambient");
   function refresh() {
-    el("title").textContent = tr.settings;
+    showPrivacy(!el("privacyNote").hidden);
     el("confirm").textContent = fromHelp ? tr.back : tr.done;
     quiet.checked = motion.matches;
     quiet.disabled = motion.system;

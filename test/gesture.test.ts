@@ -43,3 +43,10 @@ test("on narrow boards a short vertical drift does not commit a turn", () => {
   assert.equal(drag.update(80, 127), undefined);
   assert.equal(drag.release(), undefined);
 });
+
+test("returning from an upward diagonal slide does not drop the pair", () => {
+  const swipe = gesture(100, 200, 40);
+  assert.equal(swipe.update(142, 100), 1);
+  assert.equal(swipe.update(142, 200), undefined);
+  assert.equal(swipe.release(), undefined);
+});

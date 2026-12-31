@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc && vite build && node scripts/offline.mjs",
     "test": "node --experimental-strip-types --test test/*.test.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "reference": "npm run build && node --experimental-strip-types scripts/reference.mjs"
   },
   "devDependencies": {
     "prettier": "^3.6.2",
@@ -15,5 +16,6 @@
   },
   "dependencies": {
     "@fontsource-variable/outfit": "^5.2.0"
-  }
+  },
+  "version": "1.0.0"
 }

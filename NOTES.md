@@ -76,3 +76,9 @@
 - Edit the in-game copy in src/locales/en.ts and src/locales/de.ts. Keep the keys and tier order aligned. The tips and control descriptions use trusted HTML. Fuse · Luminous and Stillwater retain their names.
 - src/i18n.ts handles language selection, labels and number formatting. The separate fuse.luminous.language preference accepts auto, en or de. No change to saves, replay encoding or the engine.
 - Browser checks covered live switching, persistence, the opening fusion, screen reader text, Help, records, color values and settings at 320 × 568 and 568 × 320. Recheck these layouts after playtest edits.
+
+# Milestone 12 · Web 1.0.0
+
+- English and German copy, Settings → Privacy, sharing artwork and metadata. Capped upward recoil after a diagonal slide so it cannot commit a drop on return.
+- [iOS handoff](IOS_HANDOFF.md) and local reference gallery with nine turns, 22 rotation cases, replay links and a seeded recap. The frozen JSON is checked by tests. Regenerate only for an intentional reference change with `node --experimental-strip-types scripts/reference.mjs --export`.
+- All 57 tests passed including 5,430 original-game turns. Production packaging dry run passed. Browser checks included rapid input, small dialogs, replay return, staged update and an offline mid-drop reload at +120. Audio was auditioned via an approximate offline mix after live capture timed out. Physical device installation, gestures and audio interruptions still need a hardware pass.

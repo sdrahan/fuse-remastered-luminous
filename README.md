@@ -58,3 +58,15 @@ On a fresh checkout, run `npm ci`. Install the Cloudflare CLI with `npm install 
 - `./deploy.sh` runs the same checks and publishes the local working copy, including uncommitted changes, to production.
 
 Only the contents of `dist/` are deployed. The Worker name and custom domain are in `cloudflare.config.ts`. Cloudflare's zone redirect rule sends HTTP and www requests to the HTTPS root domain, preserving paths and queries.
+
+## Web 1.0 and iOS reference
+
+Run `npm run reference` and open the [local gallery](http://localhost:4188/lab.html). Each position replaces the test save on that port. The [iOS handoff](IOS_HANDOFF.md) includes screenshots, repeatable moves and engine expectations. Only the game goes into `dist/`.
+
+Settings → Privacy explains local storage, shared moves and hosting. Fuse has no analytics, accounts, advertising or replay server. Cloudflare handles web requests for the public game.
+
+## Asset sources
+
+- The original Fuse game was created by the project owner in 2017. The lake illustration was generated for Luminous. Its three crops are in `public/dusk*.webp`. The tiles and symbols are drawn in `src/view.ts` and `src/style.css`. The sharing image uses the game itself, arranged by `scripts/card.html` at 1200 × 630.
+- *Stillwater* is an original Sound instrumental prepared as a loop for Luminous. Effects are synthesized by `src/audio.ts`.
+- Outfit is copyright 2021 The Outfit Project Authors. The web build bundles it through Fontsource with the [SIL Open Font License 1.1](public/Outfit-LICENSE.txt). Include the license when bundling the font on iOS.

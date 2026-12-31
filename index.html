@@ -4,7 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#111333" />
-    <title>Fuse · Luminous</title>
+    <title>Fuse · Luminous — A color puzzle</title>
+    <meta
+      name="description"
+      content="Drop pairs of light, fuse matching colors and set off cascading chains beside a moonlit lake. Play at your own pace, online or offline."
+    />
+    <link rel="canonical" href="https://fusegame.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fusegame.app/" />
+    <meta property="og:title" content="Fuse · Luminous" />
+    <meta
+      property="og:description"
+      content="Drop a pair. Match three. Watch the colors cascade. An untimed puzzle by a moonlit lake."
+    />
+    <meta property="og:image" content="https://fusegame.app/luminous.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Fuse Luminous above a row of glowing blocks by a moonlit mountain lake."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <meta name="apple-mobile-web-app-title" content="Fuse" />
@@ -122,7 +142,13 @@
     <dialog id="gameDialog" aria-labelledby="title">
       <h2 id="title"></h2>
       <div id="copy"></div>
+      <div id="privacyNote" hidden>
+        <p data-text="privacySave"></p>
+        <p data-text="privacyShare"></p>
+        <p data-text="privacyHost"></p>
+      </div>
       <form method="dialog">
+        <button type="button" id="privacy" data-text="privacy"></button>
         <button id="cancel"></button><button id="confirm" value="new"></button>
       </form>
     </dialog>

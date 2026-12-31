@@ -1326,6 +1326,7 @@ dialog.finale {
   white-space: nowrap;
 }
 button:focus-visible,
+select:focus-visible,
 input:focus-visible {
   outline: 2px solid #fff0ae;
   outline-offset: 3px;
@@ -1402,6 +1403,17 @@ input:focus-visible {
 }
 .choice:has(input:disabled) {
   opacity: 0.65;
+}
+#privacyNote:not([hidden]) + form #confirm,
+dialog:not(.settings) #privacy {
+  display: none;
+}
+#privacy {
+  background: transparent;
+  color: #d3cbf7;
+}
+#privacyNote {
+  line-height: 1.45;
 }
 .settings form {
   margin-top: 10px;
@@ -1508,7 +1520,7 @@ input:focus-visible {
     padding: 7px 0;
   }
   .settings form {
-    max-width: 210px;
+    max-width: 340px;
     margin: 6px auto 0;
   }
   .settings .choice small {
