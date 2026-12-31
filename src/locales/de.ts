@@ -127,7 +127,7 @@ export default {
   howMove: "Zielen, ziehen oder ←&nbsp;→",
   howRotate: "Rechtsklick, tippen oder ↑",
   howDrop: "Klick, ↓, Leertaste oder nach unten wischen",
-  tips: "<b>Rekord</b> zeigt Wiederholungen, <b>Farbreihe</b> die Punkte. <b>B</b> liest das Feld vor, <b>S</b> öffnet die Einstellungen, <b>L</b> zeigt den See.",
+  tips: "<b>Rekord</b> zeigt Wiederholungen. <b>B</b> liest das Feld vor, <b>S</b> öffnet die Einstellungen, <b>L</b> zeigt den See.",
   colors: [
     "Korallrot",
     "Orange",
