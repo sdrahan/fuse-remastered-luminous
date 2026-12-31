@@ -49,3 +49,12 @@ Use Node 22.20+ and npm. Run `npm ci`, then `npm run dev`. For the production pr
 Run `npm test` for the standalone suite. With the trusted original checkout alongside this project, run `FUSE_SOURCE=../fuse npm test` to include a direct comparison with its board and scoring code.
 
 See [project notes](NOTES.md) for rule details and verification.
+
+## Deploy to [fusegame.app](https://fusegame.app/)
+
+On a fresh checkout, run `npm ci`. Install the Cloudflare CLI with `npm install --global cf` (tested with 1.4.0) and sign in once with `cf auth login`.
+
+- `./deploy.sh --dry-run` runs tests, builds the offline game and checks the Cloudflare package without publishing.
+- `./deploy.sh` runs the same checks and publishes the local working copy, including uncommitted changes, to production.
+
+Only the contents of `dist/` are deployed. The Worker name and custom domain are in `cloudflare.config.ts`. Cloudflare's zone redirect rule sends HTTP and www requests to the HTTPS root domain, preserving paths and queries.
