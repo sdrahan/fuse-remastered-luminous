@@ -652,16 +652,9 @@ export async function fuse(
       if (debut) {
         radiate(node, result.tier);
         discoveryCue(result.tier, result.x);
-        const name = tr.colors[result.tier - 1];
-        announce(
-          firstCascade && !birth ? name + tr.cascade : name + tr.discovered,
-          result.tier,
-          birth ? 2600 : 1400 + result.tier * 90,
-        );
-      } else if (!first && firstCascade && !black && result === brightest)
+      }
+      if (firstCascade && !black && result === brightest)
         announce(tr.firstCascade, result.tier, 1750);
-      else if (!first && discovery && !firstCascade)
-        announce(tr.colors[result.tier - 1] + tr.unlocked, result.tier);
       shine(result.tier, result.x, depth, discovery);
       burst(result, gain, depth);
       await animate(
