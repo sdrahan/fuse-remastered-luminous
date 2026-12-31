@@ -125,7 +125,7 @@ export default {
   howMove: "Aim, slide or press ←&nbsp;→",
   howRotate: "Right-click, tap or press ↑",
   howDrop: "Click, swipe down, ↓ or Space",
-  tips: "Tap <b>Best</b> for replays. Press <b>B</b> for a screen reader board summary, <b>S</b> for settings or <b>L</b> for the lake.",
+  tips: "Tap <b>Best</b> for replays. Press <b>B</b> to hear the board with a screen reader. Press <b>S</b> for settings or <b>L</b> for the lake.",
   colors: [
     "Coral",
     "Orange",
