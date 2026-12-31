@@ -92,17 +92,33 @@ test("successful upgrades only clean up old Luminous packages", async () => {
   await app.fire("activate");
   assert.deepEqual(app.deleted, ["fuse-luminous-prior"]);
 });
+test("return visits use the direct homepage response even when index.html redirects", async () => {
+  const { cache, fire } = harness();
+  const stored = new Map();
+  cache.addAll = async (requests) => {
+    for (const request of requests) {
+      const path = new URL(request.url).pathname;
+      assert.notEqual(path, "/index.html");
+      assert.equal(request.redirect, "error");
+      stored.set(path, request.integrity);
+    }
+  };
+  await fire("install");
+  for (const path of ["/", "/?launch", "/index.html"]) {
+    assert.equal(stored.get(await fire("fetch", path)), "sha256-example");
+  }
+});
 test("navigation and audio stay on the installed build even during partial deployments", async () => {
   const { context, fire } = harness();
-  assert.equal(await fire("fetch", "/?launch"), "/index.html");
+  assert.equal(await fire("fetch", "/?launch"), "/");
   assert.equal(
     await fire("fetch", "/stillwater.mp3", { mode: "cors" }),
     "/stillwater.mp3",
   );
   context.fetch = async () => new Response("busy", { status: 503 });
-  assert.equal(await fire("fetch"), "/index.html");
+  assert.equal(await fire("fetch"), "/");
   context.fetch = async () => new Response("updated");
-  assert.equal(await fire("fetch"), "/index.html");
+  assert.equal(await fire("fetch"), "/");
 });
 test("fall back to the network if the cache is unavailable", async () => {
   const { context, fire } = harness();

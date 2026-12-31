@@ -1,6 +1,9 @@
 // The production build supplies files and revision. Never cache arbitrary requests.
 const prefix = "fuse-luminous-";
 const current = prefix + revision;
+// Cloudflare redirects /index.html to /. A redirected response cannot be
+// replayed for a navigation, so cache the final URL directly.
+const cachePath = (path) => (path === "/index.html" ? "/" : path);
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -10,7 +13,11 @@ self.addEventListener("install", (event) => {
       await cache.addAll(
         Object.entries(files).map(
           ([path, integrity]) =>
-            new Request(path, { integrity, cache: "reload" }),
+            new Request(cachePath(path), {
+              integrity,
+              cache: "reload",
+              redirect: "error",
+            }),
         ),
       );
       // Let the browser activate this build after the old tabs close.
@@ -45,7 +52,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const saved = await caches
-        .match(path, { cacheName: current })
+        .match(cachePath(path), { cacheName: current })
         .catch(() => undefined);
       // Serve HTML and its hashed assets from the same complete package.
       return saved ?? fetch(request);
