@@ -12,7 +12,7 @@ The buttons below the board work with any pointer. Dashed outlines show where th
 
 Select the color chain to see scoring and watch an eclipse without affecting your run. The note toggles *Stillwater*, the original soundtrack. The speaker toggles game effects.
 
-Select the **Fuse** title or press **L** to watch the lake. Tap anywhere or press **Esc** to return. Press **S** or select Settings to adjust music and effects separately, enlarge symbols with high contrast, reduce motion or still the lake. System reduced motion takes priority. Settings are saved locally.
+Select the **Fuse** title or press **L** to watch the lake. Tap anywhere or press **Esc** to return. Press **S** or select Settings to toggle music and effects separately, enlarge symbols with high contrast, reduce motion or still the lake. System reduced motion takes priority. Settings are saved locally.
 
 Press **B** for a screen reader summary of the score, landing positions, next pair and each column from bottom to top.
 
@@ -28,7 +28,7 @@ Settings → Language switches between Automatic, English and Deutsch without re
 
 ## Share a cascade
 
-Choose **Copy link to this move** at game over for the run’s highlight, or under **Best** for the all-time longest chain. Anyone with the link can watch that drop and replay it. **Play game** returns them to their own save. If automatic copying is unavailable, select the displayed link and copy it manually.
+Choose **Share this replay** to copy a link to the longest chain of the run at game over, or the all-time longest chain under **Best**. Anyone with the link can watch that drop and replay it. **Play game** returns them to their own save. If automatic copying is unavailable, select the displayed link and copy it manually.
 
 The part after `#cascade=` contains the move. Keep it intact. No replay is uploaded. Links from localhost work only on the same device while the preview is available. A recipient on another device needs a reachable copy of the game at the linked address.
 

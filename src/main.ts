@@ -214,7 +214,7 @@ function modal(mode: "help" | "over" | "restart") {
 function showShared(watched = false) {
   dialog.className = "sharedCard";
   dialog.returnValue = "";
-  el("title").textContent = incoming ? tr.shared : tr.noReplay;
+  el("title").textContent = incoming ? tr.replay : tr.noReplay;
   const copy = el("copy");
   copy.replaceChildren();
   if (incoming) {
@@ -295,19 +295,21 @@ function syncAudio() {
   mix(music, sound, musicLevel / 100, effectsLevel / 100);
 }
 syncAudio();
-el("music").onclick = () => {
-  music = !music;
+function setMusic(enabled: boolean) {
+  music = enabled;
   syncAudio();
   wake();
   save();
-};
-el("sound").onclick = () => {
-  sound = !sound;
+}
+function setEffects(enabled: boolean) {
+  sound = enabled;
   syncAudio();
   wake();
   rotateCue();
   save();
-};
+}
+el("music").onclick = () => setMusic(!music);
+el("sound").onclick = () => setEffects(!sound);
 function openSettings() {
   if (busy || shared) return;
   const fromHelp = dialog.open && dialog.className === "help";
@@ -334,44 +336,20 @@ function openSettings() {
   );
   const language = el("language") as HTMLSelectElement;
   language.value = preference;
-  const labels: Array<() => void> = [];
   language.onchange = () => {
     applyLanguage(language.value);
     display(game, aim, best);
     updateHint();
     refresh();
-    for (const show of labels) show();
   };
   translateLabels(dialog);
   const input = (id: string) => el(id) as HTMLInputElement;
-  function slider(id: string, level: number, change: (level: number) => void) {
-    const range = input(id);
-    const output = range.previousElementSibling!;
-    function show() {
-      const label = range.value === "0" ? tr.muted : range.value + "%";
-      output.textContent = label;
-      range.setAttribute("aria-valuetext", label);
-    }
-    labels.push(show);
-    range.value = String(level);
-    show();
-    range.oninput = () => {
-      change(range.valueAsNumber);
-      show();
-      syncAudio();
-      wake();
-      save();
-    };
-    return range;
-  }
-  const musicSlider = slider("musicLevel", music ? musicLevel : 0, (value) => {
-    music = value > 0;
-    if (music) musicLevel = value;
-  });
-  slider("effectsLevel", sound ? effectsLevel : 0, (value) => {
-    sound = value > 0;
-    if (sound) effectsLevel = value;
-  }).onchange = rotateCue;
+  const musicToggle = input("musicEnabled");
+  const effectsToggle = input("effectsEnabled");
+  musicToggle.checked = music;
+  effectsToggle.checked = sound;
+  musicToggle.onchange = () => setMusic(musicToggle.checked);
+  effectsToggle.onchange = () => setEffects(effectsToggle.checked);
   const quiet = input("quiet"),
     contrast = input("contrast"),
     ambient = input("ambient");
@@ -400,7 +378,7 @@ function openSettings() {
   el("confirm").setAttribute("value", fromHelp ? "help" : "done");
   dialog.returnValue = "";
   if (!dialog.open) dialog.showModal();
-  musicSlider.focus();
+  musicToggle.focus();
 }
 el("settings").onclick = openSettings;
 function showRecords() {

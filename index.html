@@ -162,14 +162,14 @@
       <form method="dialog"><button id="saveAction"></button></form>
     </dialog>
     <template id="options">
-      <div class="volume">
-        <label data-text="music" for="musicLevel"></label
-        ><output for="musicLevel"></output>
-        <input id="musicLevel" type="range" min="0" max="100" />
-        <label data-text="sound" for="effectsLevel"></label
-        ><output for="effectsLevel"></output>
-        <input id="effectsLevel" type="range" min="0" max="100" />
-      </div>
+      <label class="choice">
+        <span data-text="music"></span>
+        <input type="checkbox" id="musicEnabled" />
+      </label>
+      <label class="choice">
+        <span data-text="sound"></span>
+        <input type="checkbox" id="effectsEnabled" />
+      </label>
       <label class="choice"
         ><span
           ><span data-text="contrast"></span
