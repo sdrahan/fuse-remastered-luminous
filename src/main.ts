@@ -226,10 +226,11 @@ function showShared(watched = false) {
     waves.textContent =
       incoming.depth + (incoming.depth === 1 ? " " + tr.wave : " " + tr.waves);
     copy.append(waveStrip(incoming), summary, waves);
+  } else {
+    const note = document.createElement("p");
+    note.textContent = tr.badLink;
+    copy.append(note);
   }
-  const note = document.createElement("p");
-  note.textContent = incoming ? tr.safe : tr.badLink;
-  copy.append(note);
   el("cancel").hidden = false;
   el("cancel").textContent = tr.open;
   el("confirm").hidden = !incoming;

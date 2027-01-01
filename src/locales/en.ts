@@ -51,10 +51,9 @@ export default {
   noReplay: "Replay unavailable",
   wave: "wave",
   waves: "waves",
-  safe: "This replay leaves your game and records untouched.",
   badLink:
     "This link is incomplete or from a different version of Fuse. Your game is safe.",
-  open: "Open game",
+  open: "Play game",
   rewatch: "Watch again",
   watchCascade: "Watch move",
   muted: "Muted",

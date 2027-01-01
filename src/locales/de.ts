@@ -51,10 +51,9 @@ export default {
   noReplay: "Wiedergabe nicht möglich",
   wave: "Welle",
   waves: "Wellen",
-  safe: "Dein Spielstand und deine Rekorde bleiben unverändert.",
   badLink:
     "Dieser Link ist unvollständig oder stammt aus einer anderen Version von Fuse. Dein Spielstand ist sicher.",
-  open: "Zum Spiel",
+  open: "Spielen",
   rewatch: "Noch mal ansehen",
   watchCascade: "Zug ansehen",
   muted: "Stumm",
