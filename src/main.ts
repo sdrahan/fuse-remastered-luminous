@@ -125,6 +125,7 @@ function save() {
 }
 const dialog = el("gameDialog") as HTMLDialogElement;
 let busy = false;
+let keyboardUsed = false;
 let input: Input = matchMedia("(pointer: coarse)").matches ? "touch" : "mouse";
 function updateHint() {
   showHint(hintFor(intro, input, tr));
@@ -169,7 +170,11 @@ function modal(mode: "help" | "over" | "restart") {
   el("title").textContent = help ? tr.help : lost ? tr.over : tr.restartAsk;
   if (help) {
     dialog.className = "help";
-    el("copy").replaceChildren(instructions(), ...offlineInfo(saved));
+    const touchOnly =
+      !keyboardUsed &&
+      matchMedia("(any-pointer: coarse)").matches &&
+      !matchMedia("(any-pointer: fine)").matches;
+    el("copy").replaceChildren(instructions(touchOnly), ...offlineInfo(saved));
   } else if (lost) {
     dialog.className = "finale";
     el("copy").replaceChildren(
@@ -186,7 +191,7 @@ function modal(mode: "help" | "over" | "restart") {
       el("copy").append(copyControl(run.stats.highlight));
     const button = document.createElement("button");
     button.className = "summary";
-    button.textContent = tr.records + "  ›";
+    button.textContent = tr.recordsLink + "  ›";
     button.onclick = showRecords;
     el("copy").append(button);
   }
@@ -358,7 +363,7 @@ function openSettings() {
     el("confirm").textContent = fromHelp ? tr.back : tr.done;
     quiet.checked = motion.matches;
     quiet.disabled = motion.system;
-    el("motionNote").textContent = motion.system ? tr.system : tr.still;
+    el("motionNote").textContent = motion.system ? tr.system : "";
     contrast.checked = strongSymbols();
     ambient.disabled = motion.matches;
     ambient.checked = lakeEnabled() && !motion.matches;
@@ -388,7 +393,7 @@ function showRecords() {
   el("copy").replaceChildren(recordSheet(records, best));
   if (records.highlight) el("copy").append(copyControl(records.highlight));
   el("confirm").hidden = !records.highlight;
-  el("confirm").textContent = tr.replayChain;
+  el("confirm").textContent = tr.replay;
   el("confirm").setAttribute("value", "replay");
   el("cancel").hidden = false;
   el("cancel").textContent = tr.back;
@@ -565,6 +570,7 @@ document.addEventListener("click", (event) => {
     event.target.closest("button")?.blur();
 });
 window.onkeydown = (e) => {
+  keyboardUsed = true;
   if (shared || notice.open || outdated || e.isComposing) return;
   const lakeKey =
     e.key.toLowerCase() === "l" && !e.ctrlKey && !e.metaKey && !e.altKey;

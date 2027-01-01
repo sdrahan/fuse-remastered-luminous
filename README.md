@@ -34,7 +34,7 @@ The part after `#cascade=` contains the move. Keep it intact. No replay is uploa
 
 ## Offline play
 
-Open the production build once online. Check **How to play** for **Ready offline** and **Autosave on**. The first download includes the music and artwork. On supported browsers, choose **Install Fuse** in Help or use the browser’s home-screen option. Installation is optional.
+Open the production build once online. **How to play** flags offline or save problems. The first download includes the music and artwork. On supported browsers, choose **Install Fuse** in Help or use the browser’s home-screen option. Installation is optional.
 
 Updates download in the background. When Help shows **Update ready on next launch**, close all Fuse tabs and app windows, then reopen the game.
 

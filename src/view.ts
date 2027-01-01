@@ -831,9 +831,9 @@ export function runSheet(
   const record = score > run.previousBest && run.previousBest > 0;
   const sheet = document.createElement("div");
   sheet.innerHTML = `
-    <div class="recordHero"><span>${record ? tr.newBest : tr.final}</span><b>${fmt(score)}</b></div>
+    <div class="recordHero">${record ? `<span>${tr.newBest}</span>` : `<span class="sr">${tr.final}</span>`}<b>${fmt(score)}</b></div>
     <div class="figures">
-      <div>${record ? tr.previous : tr.high}<b>${fmt(record ? run.previousBest : best)}</b></div>
+      <div>${record ? tr.previous : tr.best}<b>${fmt(record ? run.previousBest : best)}</b></div>
       <div>${run.partial ? tr.colorsLabel : tr.fusions}<b>${run.partial ? fmt(highest) + " / 10" : fmt(fusions)}</b></div>
       <div>${eclipses ? tr.eclipses : tr.highest}<b>${eclipses ? fmt(eclipses) : tr.colors[highest - 1]}</b></div>
     </div>`;
@@ -842,7 +842,10 @@ export function runSheet(
     button.className = "runReplay";
     button.onclick = replay;
     const { depth, gain } = highlight;
-    button.innerHTML = `<span>${depth === 1 ? tr.replayBest : tr.replayLongest}<small>${fmt(depth)} ${depth === 1 ? tr.wave : tr.waves} · +${fmt(gain)}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6"/></svg>`;
+    const label = depth === 1 ? tr.replayBest : tr.longest;
+    const details = `${fmt(depth)} ${depth === 1 ? tr.wave : tr.waves} · +${fmt(gain)}`;
+    button.innerHTML = `<span>${label}<small>${details}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6"/></svg>`;
+    button.setAttribute("aria-label", `${tr.replay} · ${label} · ${details}`);
     button.prepend(waveStrip(highlight));
     sheet.append(button);
   }
@@ -860,7 +863,7 @@ export function recordSheet(records: Records, best: number) {
  <div>${tr.fusions}<b>${fmt(records.fusions)}</b></div>
  <div>${tr.eclipses}<b>${fmt(records.eclipses)}</b></div>
  </div>
- <div class="recordLabel">${tr.reached} <span>${fmt(highest)} / 10</span></div>`;
+ <div class="recordLabel">${tr.colorsLabel} <span>${fmt(highest)} / 10</span></div>`;
   const row = document.createElement("div");
   row.className = "collection";
   row.setAttribute("role", "group");
@@ -932,7 +935,7 @@ export function recordSheet(records: Records, best: number) {
 }
 
 // A small, self-contained diagram using the same artwork as the board.
-export function instructions() {
+export function instructions(touchOnly: boolean) {
   const sheet = document.createElement("div");
   sheet.className = "instructions";
   sheet.innerHTML = `
@@ -944,11 +947,11 @@ export function instructions() {
  <p>${tr.rule}</p>
  <p>${tr.gravity}</p>
  <dl>
- <dt>${tr.move}</dt><dd>${tr.howMove}</dd>
- <dt>${tr.rotate}</dt><dd>${tr.howRotate}</dd>
- <dt>${tr.drop}</dt><dd>${tr.howDrop}</dd>
+ <dt>${tr.move}</dt><dd>${touchOnly ? tr.slide : tr.howMove}</dd>
+ <dt>${tr.rotate}</dt><dd>${touchOnly ? tr.tap : tr.howRotate}</dd>
+ <dt>${tr.drop}</dt><dd>${touchOnly ? tr.swipe : tr.howDrop}</dd>
  </dl>
- <p class="tips">${tr.tips}</p>`;
+ <p class="tips">${tr.replayTip}${touchOnly ? "" : " " + tr.shortcuts}</p>`;
   for (const element of sheet.querySelectorAll(".example")) {
     const input = element.classList.contains("before");
     for (let i = 0; i < 4; i++) {

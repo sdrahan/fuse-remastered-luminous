@@ -1,6 +1,6 @@
 # Fuse · Luminous on iOS
 
-The owner created Fuse in 2017. Use the web remaster at tag `v1.0.0` as the playable and visual reference. The live site may be on a different revision. Keep both game repositories intact and build iOS separately. Read [Creative direction](CREATIVE_DIRECTION.md) before drawing the first block.
+The owner created Fuse in 2017. Use tag `v1.0.0` for the engine fixtures. For interface text and controls, use the current web checkout and its gallery. The original screenshots predate the shorter labels and audio switches. Keep both game repositories intact and build iOS separately. Read [Creative direction](CREATIVE_DIRECTION.md) before drawing the first block.
 
 ## Play the same move on both platforms
 

@@ -2,12 +2,18 @@ import { tr } from "./i18n";
 // Installation is optional. Saves remain independent of the worker cache.
 type InstallPrompt = Event & { prompt(): Promise<unknown> };
 let install: InstallPrompt | undefined;
-let status: Exclude<keyof typeof tr, "colors"> = import.meta.env.PROD
-  ? "offlineMissing"
-  : "dev";
+let status: "offlineMissing" | "update" | "incomplete" | undefined;
+function showWarnings(row: HTMLElement) {
+  const warnings = [
+    status && tr[status],
+    row.dataset.saveError && tr.saveError,
+  ].filter(Boolean);
+  row.textContent = warnings.join(" · ");
+  row.hidden = !warnings.length;
+}
 function update() {
   const state = document.getElementById("offline-state");
-  if (state) state.textContent = tr[status];
+  if (state) showWarnings(state);
   const button = document.getElementById("install");
   if (button) button.hidden = !install;
 }
@@ -21,8 +27,12 @@ window.addEventListener("appinstalled", () => {
   update();
 });
 export async function prepareOffline() {
-  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
-  status = "preparing";
+  if (!import.meta.env.PROD) return;
+  if (!("serviceWorker" in navigator)) {
+    status = "offlineMissing";
+    update();
+    return;
+  }
   try {
     const registration = await navigator.serviceWorker.register("/sw.js", {
       updateViaCache: "none",
@@ -48,7 +58,7 @@ export async function prepareOffline() {
       });
     }
     await navigator.serviceWorker.ready;
-    status = "ready";
+    status = undefined;
     checkUpdate();
   } catch {
     status = "offlineMissing";
@@ -59,9 +69,9 @@ export async function prepareOffline() {
 export function offlineInfo(saved: boolean) {
   const row = document.createElement("div");
   row.className = "availability";
-  row.innerHTML = '<span id="offline-state"></span><span></span>';
-  row.firstElementChild!.textContent = tr[status];
-  row.lastElementChild!.textContent = saved ? tr.saving : tr.saveError;
+  row.id = "offline-state";
+  if (!saved) row.dataset.saveError = "true";
+  showWarnings(row);
   const button = document.createElement("button");
   button.id = "install";
   button.textContent = tr.install;
